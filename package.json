@@ -1,0 +1,20 @@
+{
+  "name": "openkylin-browser-ai",
+  "version": "0.1.3",
+  "private": true,
+  "description": "Firefox release workspace for 小K网页助手",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "test": "node --test scripts/test_*.cjs",
+    "lint": "web-ext lint --source-dir firefox --warnings-as-errors",
+    "build": "web-ext build --source-dir firefox --artifacts-dir dist --filename openkylin-browser-ai-{version}.zip --overwrite-dest",
+    "build:chrome": "web-ext build --source-dir chrome --artifacts-dir dist --filename openkylin-browser-ai-chrome-{version}.zip --overwrite-dest",
+    "vendor": "node scripts/sync_markdown_vendor.cjs"
+  },
+  "devDependencies": {
+    "markdown-it": "15.0.3",
+    "web-ext": "10.8.0"
+  }
+}

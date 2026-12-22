@@ -1,0 +1,291 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title data-i18n="k_browser_assistant_b156f1">小K网页助手</title>
+    <link rel="stylesheet" href="styles.css">
+  </head>
+  <body>
+    <main class="app">
+      <p id="status" class="status" hidden><span data-i18n="disconnected_3d5257">未连接</span></p>
+
+      <dialog id="tencentConnectDialog" class="browser-action-dialog" aria-labelledby="tencentConnectTitle">
+        <h2 id="tencentConnectTitle" data-i18n="tencent_connection">腾讯文档连接</h2>
+        <p data-i18n="tencent_auth_prompt">前往腾讯文档登录并授权。小 K 申请只读权限，用于读取你选择的文档。</p>
+        <form method="dialog" class="browser-action-buttons">
+          <button class="secondary" type="submit" value="cancel" data-i18n="cancel_2cd0f3" autofocus>取消</button>
+          <button type="submit" value="authorize" data-i18n="tencent_authorize">前往腾讯文档授权</button>
+        </form>
+      </dialog>
+
+      <dialog id="messageDialog" class="browser-action-dialog message-dialog" aria-labelledby="messageDialogTitle" aria-describedby="messageDialogText">
+        <h2 id="messageDialogTitle" data-i18n="k_browser_assistant_b156f1">小K网页助手</h2>
+        <p id="messageDialogText"></p>
+        <form method="dialog" class="browser-action-buttons">
+          <button id="messageDialogCancel" class="secondary" type="submit" value="cancel" data-i18n="cancel_2cd0f3" autofocus>取消</button>
+          <button id="messageDialogConfirm" type="submit" value="confirm" data-i18n="dialog_confirm">确定</button>
+        </form>
+      </dialog>
+
+
+      <dialog id="modelSettingsDialog" class="model-settings-dialog" aria-labelledby="modelSettingsTitle">
+        <div class="model-settings-heading"><h2 id="modelSettingsTitle" data-i18n="settings_title">模型设置</h2><button id="closeModelSettings" type="button" class="secondary" data-i18n-aria-label="close_3fd47e">×</button></div>
+        <p id="noConfiguredModels" class="model-hint" data-i18n="settings_empty">尚未添加模型。</p>
+        <ul id="configuredModels"></ul>
+        <p id="modelSettingsStatus" class="model-status" role="status"></p>
+        <button id="addModelButton" type="button" data-i18n="settings_add">添加模型</button>
+      </dialog>
+      <dialog id="modelEditorDialog" class="model-settings-dialog" aria-labelledby="modelEditorTitle">
+        <form id="modelEditorForm" class="model-editor">
+          <h2 id="modelEditorTitle" data-i18n="settings_add">添加模型</h2>
+          <label data-i18n="settings_provider">供应商</label>
+          <div class="model-provider" data-i18n="settings_custom">自定义 · OpenAI 兼容接口</div>
+<label for="modelDisplayName"><span data-i18n="settings_display_name">显示名称（选填）</span></label><input id="modelDisplayName" type="text" placeholder="" autocomplete="off"><label for="modelEndpoint"><span data-i18n="settings_endpoint">接口地址</span></label><input id="modelEndpoint" type="url" placeholder="https://api.example.com/v1/chat/completions" required autocomplete="off">
+          <label for="modelApiKey"><span data-i18n="settings_api_key">API Key</span></label>
+          <div class="model-key-row">
+            <input id="modelApiKey" type="password" autocomplete="off">
+            <button id="toggleApiKey" class="secondary" type="button" aria-pressed="false" aria-controls="modelApiKey" data-i18n-aria-label="settings_show_key">
+              <svg class="button-icon" viewBox="0 0 24 24" aria-hidden="true">
+                <path class="eye-closed" d="M3 10c2.4 3.3 5.4 5 9 5s6.6-1.7 9-5M5.6 12.7 3.8 15M9.2 14.6 8.2 18M14.8 14.6l1 3.4M18.4 12.7l1.8 2.3"></path>
+                <g class="eye-open">
+                  <path d="M2.5 12s3.5-6 9.5-6 9.5 6 9.5 6-3.5 6-9.5 6-9.5-6-9.5-6Z"></path>
+                  <circle cx="12" cy="12" r="2.5"></circle>
+                </g>
+              </svg>
+            </button>
+          </div>
+          <label for="modelApiName"><span data-i18n="settings_model">模型名称</span></label><input id="modelApiName" type="text" placeholder="" required autocomplete="off"><fieldset><legend data-i18n="settings_advanced">高级配置</legend><div class="model-capabilities"><label><input id="modelTools" type="checkbox" checked><span data-i18n="settings_tools">工具调用</span></label><label><input id="modelVision" type="checkbox" checked><span data-i18n="settings_vision">图片输入</span></label><label><input id="modelThinking" type="checkbox" disabled><span data-i18n="settings_thinking">思考模式</span></label><label><input id="modelWebSearch" type="checkbox" disabled><span data-i18n="settings_search">联网搜索</span></label></div><p class="model-hint" data-i18n="settings_capabilities_note"></p></fieldset>
+          <p class="model-hint" data-i18n="settings_storage_note"></p>
+          <p id="modelEditorStatus" class="model-status" role="status" aria-live="polite"></p>
+          <div class="model-editor-actions"><button id="testModelConnection" class="secondary" type="button" data-i18n="settings_test">测试连接</button><button id="cancelModelEdit" class="secondary" type="button" data-i18n="cancel_2cd0f3">取消</button><button id="saveModelButton" type="submit" data-i18n="settings_save">保存</button></div>
+        </form>
+      </dialog>
+      <dialog id="aboutDialog" class="about-dialog" aria-labelledby="aboutTitle">
+        <div class="about-panel">
+          <div class="about-header">
+            <h2 id="aboutTitle"><span data-i18n="about_k_browser_assistant_fc9aba">关于小K网页助手</span></h2>
+            <button id="closeAboutButton" class="secondary top-icon-button" type="button" aria-label="关闭关于" title="关闭" autofocus data-i18n-aria-label="close_about_2b6110" data-i18n-title="close_3fd47e">
+              <svg class="button-icon" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M6 6l12 12M18 6L6 18"></path>
+              </svg>
+            </button>
+          </div>
+          <p><span data-i18n="cloud_about">通过用户配置的 OpenAI 兼容云端接口提供对话、网页分析、图片文字提取和浏览器工具功能。</span></p><p><span data-i18n="cloud_requirements">需要 Chrome 116 或更新版本以及可用的模型接口。点击“模型设置”填写请求地址、API Key 和模型名称；无需安装本地宿主或系统 AI 子系统。</span></p>
+          <button id="openAiSettingsButton" class="about-settings-button" type="button" data-i18n="settings_title">模型设置</button>
+          <p><span data-i18n="cloud_privacy_intro">你发起请求时，相关对话、网页资料和工具结果会直接发送到所配置的模型服务。图片识别会将图片发送给启用图片输入的模型。</span></p>
+          <a href="privacy.html" target="_blank" rel="noopener" data-i18n="read_the_full_privacy_and_ad4ad9">隐私说明</a>
+        </div>
+      </dialog>
+
+      <dialog id="browserActionDialog" class="browser-action-dialog" aria-labelledby="browserActionTitle">
+        <h2 id="browserActionTitle"><span data-i18n="confirm_closing_pages_60db50">确认关闭网页</span></h2>
+        <p id="browserActionDescription"><span data-i18n="unsaved_changes_may_be_lost_31211b">关闭后可能丢失未保存的内容。请核对以下页面，60 秒未确认将取消操作。</span></p>
+        <ul id="browserActionList" class="browser-action-list"></ul>
+        <div class="browser-action-buttons">
+          <button id="cancelBrowserActionButton" type="button" class="secondary" autofocus><span data-i18n="cancel_2cd0f3">取消</span></button>
+          <button id="confirmBrowserActionButton" type="button"><span data-i18n="confirm_close_d2a806">确认关闭</span></button>
+        </div>
+      </dialog>
+
+      <p id="pageContextStatus" class="context-status" hidden></p>
+
+      <section id="historyDialog" class="history-dialog" aria-label="历史对话" hidden data-i18n-aria-label="conversation_history_60636b">
+        <div class="history-panel" role="dialog" aria-modal="true" aria-labelledby="historyTitle">
+          <div class="history-header">
+            <h2 id="historyTitle"><span data-i18n="conversation_history_60636b">历史对话</span></h2>
+            <button id="closeHistoryButton" class="secondary" type="button"><span data-i18n="close_3fd47e">关闭</span></button>
+          </div>
+          <section id="conversationList" class="conversation-list" aria-label="历史对话列表" data-i18n-aria-label="conversation_list_7844fd"></section>
+        </div>
+      </section>
+
+      <section id="workflowDialog" class="workflow-dialog" aria-label="多网页查询对比" hidden data-i18n-aria-label="compare_pages_e1ed53">
+        <div class="workflow-panel" role="dialog" aria-modal="true" aria-labelledby="workflowTitle">
+          <div class="workflow-header">
+            <div>
+              <h2 id="workflowTitle"><span data-i18n="compare_pages_e1ed53">多网页查询对比</span></h2>
+              <p id="workflowRunStatus" class="workflow-run-status"><span data-i18n="configure_task_eb70e7">配置任务</span></p>
+            </div>
+            <button id="closeWorkflowButton" class="secondary workflow-close-button" type="button" aria-label="关闭" title="关闭" data-i18n-aria-label="close_3fd47e" data-i18n-title="close_3fd47e">
+              ×
+            </button>
+          </div>
+
+          <form id="comparisonAgentForm" class="workflow-form">
+            <label class="workflow-field" for="comparisonFields">
+              <span><span data-i18n="query_and_comparison_requirements_3abe09">查询与对比要求</span></span>
+              <textarea id="comparisonFields" rows="2" maxlength="500" placeholder="请分别总结这几个网页的主题，分析它们的差异" required data-i18n-placeholder="summarize_each_page_s_topic_a7e9ec" data-i18n-value="summarize_each_page_s_topic_a7e9ec">请分别总结这几个网页的主题，分析它们的差异</textarea>
+            </label>
+
+            <div class="workflow-tabs-fieldset" role="group" aria-labelledby="workflowTabsLabel">
+              <div class="workflow-tabs-header">
+                <span id="workflowTabsLabel"><span data-i18n="select_pages_196a8c">选择网页（2–5 个）</span></span>
+                <button id="refreshWorkflowTabsButton" class="secondary workflow-icon-button" type="button" aria-label="刷新网页列表" title="刷新网页列表" data-i18n-aria-label="refresh_page_list_4448c2" data-i18n-title="refresh_page_list_4448c2">
+                  ↻
+                </button>
+              </div>
+              <div id="workflowTabList" class="workflow-tab-list"></div>
+            </div>
+
+            <p id="workflowValidation" class="workflow-validation" role="alert" hidden></p>
+
+            <div class="workflow-actions">
+              <button id="cancelWorkflowButton" class="secondary" type="button" hidden><span data-i18n="stop_ca4d97">停止</span></button>
+              <button id="startComparisonButton" type="submit"><span data-i18n="start_d2bb02">开始</span></button>
+            </div>
+          </form>
+
+          <section id="workflowProgress" class="workflow-progress" aria-label="执行进度" hidden data-i18n-aria-label="progress_32ed4a">
+            <h3><span data-i18n="progress_32ed4a">执行进度</span></h3>
+            <ol id="workflowSteps" class="workflow-steps"></ol>
+          </section>
+
+          <section id="workflowResult" class="workflow-result" aria-label="对比结果" aria-live="polite" hidden data-i18n-aria-label="comparison_results_0491c1">
+            <h3><span data-i18n="comparison_results_0491c1">对比结果</span></h3>
+            <div id="workflowResultContent" class="workflow-result-content"></div>
+          </section>
+        </div>
+      </section>
+
+      <section id="messages" class="messages" aria-live="polite"></section>
+      <div id="pageContextClearAction" class="page-context-clear-action" hidden>
+        <button id="clearPageContextActionButton" class="secondary page-context-clear-button" type="button">
+          <svg class="button-icon" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M4 15l7-7a2 2 0 0 1 2.8 0l2.2 2.2a2 2 0 0 1 0 2.8l-5 5"></path>
+            <path d="M8 19h12"></path>
+            <path d="M7 12l5 5"></path>
+          </svg><span data-i18n="clear_context_5c38d8">
+          清除上下文
+        </span></button>
+      </div>
+
+      <section id="promptSuggestions" class="prompt-suggestions" aria-label="示例问题" hidden data-i18n-aria-label="example_prompts_e8dfde">
+        <div class="prompt-suggestions-header">
+          <span><span data-i18n="try_asking_d18096">试试这样问</span></span>
+          <button id="dismissPromptSuggestionsButton" class="prompt-suggestions-dismiss" type="button" aria-label="关闭示例问题" title="关闭示例问题" data-i18n-aria-label="dismiss_example_prompts_bcf0e6" data-i18n-title="dismiss_example_prompts_bcf0e6">
+            <svg class="button-icon" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M6 6l12 12M18 6L6 18"></path>
+            </svg>
+          </button>
+        </div>
+        <div id="promptSuggestionList" class="prompt-suggestion-list"></div>
+      </section>
+
+      <form id="chatForm" class="composer">
+        <div class="composer-tools">
+          <button id="modelSettingsButton" class="secondary top-icon-button" type="button" aria-haspopup="dialog" aria-controls="modelSettingsDialog" data-i18n-title="settings_title" data-i18n-aria-label="settings_title">
+            <svg class="button-icon" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M10 3h4l.55 2.65 1.5.85 2.55-.85 2 3.45-2 1.78v2.24l2 1.78-2 3.45-2.55-.85-1.5.85L14 21h-4l-.55-2.65-1.5-.85-2.55.85-2-3.45 2-1.78v-2.24l-2-1.78 2-3.45 2.55.85 1.5-.85L10 3z"></path>
+              <circle cx="12" cy="12" r="3"></circle>
+            </svg>
+          </button>
+          <button id="aboutButton" class="secondary top-icon-button" type="button" aria-label="关于" title="关于" aria-haspopup="dialog" aria-controls="aboutDialog" data-i18n-aria-label="about_52d25a" data-i18n-title="about_52d25a">
+            <svg class="button-icon" viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="12" cy="12" r="9"></circle>
+              <path d="M12 11v6"></path>
+              <path d="M12 7h.01"></path>
+            </svg>
+          </button>
+          <button id="comparisonAgentButton" class="secondary top-icon-button" type="button" aria-label="多网页查询对比" title="多网页查询对比" data-i18n-aria-label="compare_pages_e1ed53" data-i18n-title="compare_pages_e1ed53">
+            <svg class="button-icon" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M8 4H4v16h4"></path>
+              <path d="M16 4h4v16h-4"></path>
+              <path d="M9 8h6"></path>
+              <path d="M9 16h6"></path>
+              <path d="M12 6v12"></path>
+            </svg>
+          </button>
+          <div class="web-tools">
+            <button id="webToolsButton" class="secondary top-icon-button" type="button" aria-label="网页工具" title="网页工具" data-i18n-aria-label="page_tools_3143c2" data-i18n-title="page_tools_3143c2">
+              <svg class="button-icon" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M5 4h14a1.5 1.5 0 0 1 1.5 1.5v13A1.5 1.5 0 0 1 19 20H5a1.5 1.5 0 0 1-1.5-1.5v-13A1.5 1.5 0 0 1 5 4z"></path>
+                <path d="M3.5 8h17"></path>
+                <path d="M8 13h8"></path>
+                <path d="M8 16h5"></path>
+              </svg>
+            </button>
+            <div id="webToolsMenu" class="web-tools-menu" hidden>
+              <button id="summarizePageButton" class="menu-button" type="button"><span data-i18n="summarize_this_page_b8f694">总结此网页</span></button>
+              <button id="chatPageButton" class="menu-button" type="button"><span data-i18n="chat_with_this_page_679fe4">和此网页对话</span></button>
+            </div>
+          </div>
+          <button id="newConversationButton" class="secondary top-icon-button" type="button" aria-label="新建对话" title="新建对话" data-i18n-aria-label="new_conversation_6897a8" data-i18n-title="new_conversation_6897a8">
+            <svg class="button-icon" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M5 6.5A4.5 4.5 0 0 1 9.5 2h5A4.5 4.5 0 0 1 19 6.5v4A4.5 4.5 0 0 1 14.5 15H11l-5 4v-4.4A4.5 4.5 0 0 1 5 10.5z"></path>
+              <path d="M12 6v5"></path>
+              <path d="M9.5 8.5h5"></path>
+            </svg>
+          </button>
+          <button id="historyButton" class="secondary top-icon-button" type="button" aria-label="历史" title="历史" data-i18n-aria-label="history_b0385c" data-i18n-title="history_b0385c">
+            <svg class="button-icon" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M4 12a8 8 0 1 0 2.3-5.7"></path>
+              <path d="M4 4v5h5"></path>
+              <path d="M12 8v5l3 2"></path>
+            </svg>
+          </button>
+        </div>
+        <div class="input-card">
+          <div class="model-controls" aria-label="模型设置" data-i18n-aria-label="model_settings_082a73">
+            <select id="modelSelect" title="选择模型" aria-label="选择模型" data-i18n-title="select_a_model_1afed6" data-i18n-aria-label="select_a_model_1afed6"></select>
+          </div>
+          <div id="modelListNotice" class="model-list-notice" role="status" aria-live="polite" hidden>
+            <span id="modelListNoticeText"></span>
+            <button id="retryModelListButton" type="button"><span data-i18n="retry_b8784c">重试</span></button>
+          </div>
+          <div id="pageContextAttachment" class="page-context-attachment" hidden>
+            <span id="pageContextAttachmentText"></span>
+            <button id="clearPageContextButton" class="attachment-remove" type="button" aria-label="清除网页上下文" data-i18n-aria-label="clear_page_context_1e3092">
+              ×
+            </button>
+          </div>
+          <div id="imageAttachment" class="image-attachment" hidden>
+            <button id="openImagePreviewButton" class="image-preview-button" type="button" aria-haspopup="dialog" aria-label="放大图片" title="放大图片" data-i18n-aria-label="image_enlarge" data-i18n-title="image_enlarge" hidden>
+              <img id="imageAttachmentPreview" class="image-attachment-preview" alt="">
+            </button>
+            <span id="imageAttachmentText"></span>
+            <button id="removeImageAttachmentButton" class="attachment-remove" type="button" aria-label="移除图片" data-i18n-aria-label="remove_image_86d72a">
+              ×
+            </button>
+          </div>
+          <textarea id="messageInput" lang="zh-CN" placeholder="输入内容开始聊天（Shift + Enter 换行）" rows="3" autofocus spellcheck="false" data-i18n-placeholder="type_a_message_shift_enter_1731b3"></textarea>
+          <div class="composer-footer">
+            <div class="feature-controls" aria-label="模型能力开关" data-i18n-aria-label="model_feature_toggles_81a48f">
+              <input id="imageUploadInput" type="file" accept="image/png,image/jpeg,image/webp,image/gif" hidden>
+              <button id="imageUploadButton" class="secondary icon-toggle" type="button" aria-label="上传图片" title="上传图片" data-i18n-aria-label="image_upload" data-i18n-title="image_upload">
+                <svg class="button-icon" viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M5 4h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z"></path>
+                  <path d="M8 10a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3z"></path>
+                  <path d="M21 16l-5-5-4 4-2-2-7 7"></path>
+                </svg>
+              </button>
+            </div>
+            <div class="actions">
+              <button id="stopButton" class="secondary icon-action" type="button" aria-label="停止" title="停止" data-i18n-aria-label="stop_ca4d97" data-i18n-title="stop_ca4d97">
+                ■
+              </button>
+              <button id="sendButton" class="icon-action" type="submit" aria-label="发送" title="发送" data-i18n-aria-label="send_edecf0" data-i18n-title="send_edecf0">
+                ↑
+              </button>
+            </div>
+          </div>
+        </div>
+      </form>
+    </main>
+
+    <dialog id="imagePreviewDialog" class="image-preview-dialog" aria-label="图片预览" data-i18n-aria-label="image_preview">
+      <form method="dialog">
+        <button type="submit" class="secondary" data-i18n="close_3fd47e" autofocus>关闭</button>
+      </form>
+      <img id="fullImagePreview" alt="">
+    </dialog>
+
+    <script src="i18n.js"></script>
+    <script src="localize_page.js"></script>
+    <script src="vendor/markdown-it.js"></script>
+    <script src="markdown.js"></script>
+    <script src="dialogs.js"></script>
+    <script src="model_settings.js"></script>
+    <script src="popup.js"></script>
+  </body>
+</html>

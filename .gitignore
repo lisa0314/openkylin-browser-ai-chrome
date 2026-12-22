@@ -1,0 +1,15 @@
+node_modules/
+dist/
+native-host/build/
+__pycache__/
+*.pyc
+.env
+demo/unsigned-firefox/profile/
+debian/.debhelper/
+debian/build/
+debian/debhelper-build-stamp
+debian/files
+debian/*.debhelper.log
+debian/*.substvars
+debian/kylin-genai-native-host/
+debian/kylin-genai-native-host-dbgsym/

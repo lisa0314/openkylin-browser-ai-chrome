@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
+  <defs>
+    <linearGradient id="bubble" x1="19" y1="17" x2="105" y2="106" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#2362e8"/>
+      <stop offset=".58" stop-color="#3349d6"/>
+      <stop offset="1" stop-color="#5636c6"/>
+    </linearGradient>
+  </defs>
+  <path fill="url(#bubble)" d="M38 16h52a22 22 0 0 1 22 22v35a22 22 0 0 1-22 22H56l-19.4 15.8a4 4 0 0 1-6.6-3.1V94A22 22 0 0 1 16 73V38a22 22 0 0 1 22-22z"/>
+  <g fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="11">
+    <path stroke="#b0f5df" d="M46 57l35-22"/>
+    <path stroke="#fff" d="M46 35v42m0-20 35 20"/>
+  </g>
+</svg>

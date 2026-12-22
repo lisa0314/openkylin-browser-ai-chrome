@@ -1,0 +1,81 @@
+{
+  "manifest_version": 3,
+  "name": "__MSG_k_browser_assistant_b156f1__",
+  "description": "__MSG_extension_description__",
+  "version": "0.1.3",
+  "incognito": "not_allowed",
+  "permissions": [
+    "identity",
+    "menus",
+    "tabs",
+    "storage"
+  ],
+  "optional_permissions": [
+    "bookmarks"
+  ],
+  "host_permissions": [
+    "http://*/*",
+    "https://*/*"
+  ],
+  "content_security_policy": {
+    "extension_pages": "script-src 'self'; object-src 'none'; connect-src https: http:"
+  },
+  "action": {
+    "default_title": "__MSG_k_browser_assistant_b156f1__",
+    "default_icon": {
+      "16": "icons/icon-16.png",
+      "32": "icons/icon-32.png"
+    }
+  },
+  "sidebar_action": {
+    "default_title": "__MSG_k_browser_assistant_b156f1__",
+    "default_panel": "popup.html",
+    "open_at_install": false,
+    "default_icon": "icons/icon-32.png"
+  },
+  "background": {
+    "scripts": [
+      "i18n.js",
+      "tencent_docs.js",
+      "browser_tab_tools.js",
+      "model_store.js",
+      "openai_client.js",
+      "cloud_tools.js",
+      "cloud_backend.js",
+      "background.js"
+    ]
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "http://*/*",
+        "https://*/*"
+      ],
+      "js": [
+        "i18n.js",
+        "selection_overlay.js"
+      ],
+      "run_at": "document_idle",
+      "all_frames": true
+    }
+  ],
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "openkylin-browser-ai-cloud@openkylin.top",
+      "strict_min_version": "142.0",
+      "data_collection_permissions": {
+        "required": [
+          "browsingActivity",
+          "websiteContent",
+          "personalCommunications",
+          "authenticationInfo"
+        ]
+      }
+    }
+  },
+  "icons": {
+    "48": "icons/icon-48.png",
+    "96": "icons/icon-96.png"
+  },
+  "default_locale": "en"
+}

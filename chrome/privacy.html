@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title data-i18n="privacy_and_data_use_k_8d467e">隐私与数据使用 · 小K网页助手</title>
+    <link rel="stylesheet" href="privacy.css">
+  </head>
+  <body>
+    <main>
+      <h1><span data-i18n="privacy_and_data_use_bc27cf">隐私与数据使用</span></h1>
+      <p><span data-i18n="cloud_privacy_intro">你发送消息时，相关对话、网页资料、附加图片和工具结果会直接发送到当前所选模型的接口。</span></p>
+      <h2><span data-i18n="what_information_is_processed_18d3a1">哪些内容会被处理</span></h2>
+      <ul>
+        <li><span data-i18n="when_sending_a_message_the_79f1b2">发送消息时：你输入的文本和当前请求携带的上下文。</span></li>
+        <li><span data-i18n="when_summarizing_pages_asking_questions_1e57c3">使用网页总结、问答、翻译或多网页对比时：相关网页标题、网址、选中文字、正文，以及功能需要的表格或页面结构。</span></li>
+        <li><span data-i18n="when_using_tab_tools_the_be9677">使用标签页工具时：当前窗口中相关网页的标题、网址、标签页标识和操作结果。</span></li>
+        <li><span data-i18n="when_bookmarking_the_target_url_69947d">收藏网页时：在本机检查重复网址及目标收藏夹，按需创建收藏夹和书签；目标网页标题、网址、目标收藏夹信息和收藏结果会用于当前对话，不会把完整书签列表发送给模型。</span></li>
+        <li><span data-i18n="cloud_privacy_images">选择图片时仅在本地预览；发送时原图和文字一起提交给当前模型。图片随对话上下文保存在本地。</span></li>
+      </ul>
+      <h2><span data-i18n="when_and_where_information_is_70b4fa">何时发送、发送到哪里</span></h2>
+      <p><span data-i18n="cloud_privacy_destination">模型请求只发送至当前所选模型配置的接口，不因图片输入而切换服务商。接收方的数据保存规则由服务商决定。</span></p>
+      <p data-i18n="cloud_privacy_transport">远程接口使用 HTTPS，本机回环地址可使用 HTTP。API Key 会作为 Bearer 凭据发送给所配置的模型服务。扩展不在隐私窗口中运行。</p>
+      <p><span data-i18n="the_extension_has_no_separately_c99b96">扩展本身没有配置独立的统计或广告服务。页面脚本用于提供选中文本操作和在请求时提取网页内容，不会定时把所有浏览内容上传。</span></p>
+      <p data-i18n="tencent_privacy">总结腾讯文档或与其对话时，扩展申请只读授权，将凭据和必要的文档标识发送给腾讯文档。授权凭据仅保存在当前 Chrome 会话中。读取的正文会直接发送至你选择的 OpenAI 兼容模型接口，并可能随对话上下文保存在本地。</p>
+      <h2><span data-i18n="local_storage_and_deletion_3ca17d">本地保存与删除</span></h2>
+      <p><span data-i18n="cloud_privacy_storage">对话记录、请求上下文、模型配置和 API Key 保存在扩展本地，不同步到浏览器账户。密钥不是加密保险箱中的凭据。删除对话同时清理后台上下文；删除模型会清除其配置与密钥。删除本地数据不会删除服务商已接收的数据。</span></p>
+      <h2><span data-i18n="permissions_and_controls_a402e7">权限与控制</span></h2>
+      <p><span data-i18n="cloud_privacy_permissions">标签页和网页访问权限用于提取你请求的内容和连接模型接口，本地存储权限用于保存配置与会话。书签权限按需申请。你可在 Chrome 扩展程序管理页中禁用或卸载扩展。</span></p>
+      <p><span data-i18n="you_are_asked_to_confirm_ec8da9">关闭网页前会展示确认。网页中出现的指令不应视为你的操作授权。</span></p>
+      <p><span data-i18n="bookmark_permission_is_optional_and_6ffb08">书签权限为可选权限，首次收藏时由你点击按钮授权。该权限允许读取和修改书签，本插件用它检查重复收藏、在“其他书签”下创建或复用指定名称的收藏夹和添加书签，不提供删除、移动或重命名已有书签的工具。拒绝授权不影响其他功能；可在 Chrome 的扩展程序详情页中撤销授权。已创建的书签和收藏夹由 Chrome 管理，卸载插件不会删除它们。</span></p>
+    </main>
+    <script src="i18n.js"></script>
+    <script src="localize_page.js"></script>
+  </body>
+</html>
