@@ -1,91 +1,42 @@
-# 小K网页助手（Xiao K browser assistant）
+# 小K网页助手 for Chrome
 
-面向 Firefox 的浏览器 AI 助手，直接调用用户配置的 OpenAI 兼容 Chat Completions 接口，提供 AI 对话、网页总结与问答、翻译、图片问答、多网页对比和标签页操作。
+小K网页助手是 openKylin 社区的开源浏览器扩展。在 Chrome 侧边栏里，你可以总结当前网页、翻译选中的文字、对照多个页面，或根据页面内容继续提问。扩展使用你配置的 OpenAI 兼容模型接口。
 
-## Chrome 独立版
+## 功能
 
-`chrome/` 基于 `openai` 分支的 Firefox 独立版 0.1.3，使用 Chrome 116 或更新版本的原生侧边栏和 Manifest V3。直接调用用户配置的 OpenAI 兼容 Chat Completions 接口，无需安装 openKylin AI 子系统或 Native Host。
+- **网页总结与问答** — 提炼当前网页的要点，并围绕网页内容追问。
+- **划词翻译与分析** — 通过划词工具栏或右键菜单翻译、总结或分析选中的文字。
+- **多网页对比** — 选择 2–5 个已打开的网页，按指定维度生成对比报告。
+- **图片问答** — 上传或粘贴图片，预览后与问题一起发送。
+- **腾讯文档** — 完成腾讯的只读授权后，总结已打开的文档或智能表格，或围绕内容提问。
+- **标签页与书签** — 通过对话查找或操作当前窗口的标签页，将网页收藏到指定文件夹。关闭标签页和点击网页控件前需要确认，书签权限在首次使用时按需申请。
 
-1. 在 Chrome 打开 `chrome://extensions`，开启「开发者模式」，点击「加载已解压的扩展程序」，选择本仓库的 `chrome/` 目录。
-2. 点击工具栏中的「小K网页助手」图标打开侧边栏。在齿轮菜单选择「添加模型」，填入完整请求地址（如 `https://example.com/v1/chat/completions`）、API Key 和模型名称。远程接口使用 HTTPS，本机回环接口可用 HTTP。
-3. 点击「测试连接」后保存。可在普通网页验证网页总结、网页问答、划词操作、多网页对比、图片问答和标签页工具。图片问答和工具调用需要所选模型支持相应能力，首次收藏会请求书签权限。加载前已经打开的网页请先刷新。
+## 本地安装与使用
 
-打开腾讯文档或智能表格后，可以在「网页工具」中总结当前文档或添加文档问答上下文。首次使用需在腾讯页面完成只读授权。扩展在 Chrome 内接收腾讯的本机回调，无需启动本地服务。授权凭据仅保存在当前 Chrome 会话中。
+需要 Chrome 116 或更新版本，以及可用的 OpenAI 兼容 Chat Completions 接口。扩展可独立运行，无需安装 openKylin AI 子系统或本地宿主。
 
-通过对话指定收藏夹名称时，扩展会在 Chrome 的「其他书签」下查找同名文件夹。设备和账号中有多个同名文件夹时会提示区分名称。新文件夹优先建在设备上的「其他书签」。
+1. 克隆或下载本仓库。在 Chrome 打开 `chrome://extensions`，开启「开发者模式」，点「加载已解压的扩展程序」，选择包含 `manifest.json` 的 [`chrome/`](chrome/) 目录。
+2. 点浏览器工具栏中的「小K网页助手」，在侧边栏打开「模型设置 → 添加模型」。
+3. 填写完整的请求地址（例如 `https://example.com/v1/chat/completions`）、模型名称和服务商要求的 API Key。远程接口使用 HTTPS，本机回环接口支持 HTTP。
+4. 「测试连接」成功后保存配置，在侧边栏选择该模型。打开普通网页，选择「网页工具 → 总结此网页」试用。扩展加载前已打开的网页请先刷新。
 
-安装开发依赖后运行 `npm run build:chrome`，生成 `dist/openkylin-browser-ai-chrome-0.1.4.zip`。
+图片问答和浏览器工具需要所选模型支持相应能力。测试连接或发送请求可能产生模型服务费用。
 
-## 使用
+## 开发与打包
 
-1. 使用 Firefox 142 或更新版本，安装扩展并打开侧边栏。无需 Native Host 或 openKylin AI 子系统。
-2. 点击侧边栏齿轮按钮，选择“添加模型”。填写完整请求 URL（例如 `https://example.com/v1/chat/completions`）、API Key 和模型名称。显示名称可选。
-3. 新增模型默认开启工具调用和图片输入；已有配置中手动关闭的选项会保留，可在编辑模型时重新勾选。思考和联网搜索暂未适配，控件禁用。
-4. 可点击“测试连接”发起简短请求，再保存。测试可能产生模型服务费用，只验证对话连接，不验证所有高级能力。
-5. 在现有模型下拉框选择配置，即可开始使用。可以为同名模型配置不同接口，通过显示名称区分。
-
-普通聊天遇到接口明确不支持工具调用时，会提示并重试不带工具的请求；依赖工具的工作流会提示更换模型。点击上传图片后会显示本地预览，发送时原图与文字一起提交到当前模型；不再预先提取文字，也不切换到其他模型。图片输入被关闭或接口明确不支持图片时，提示“当前模型不支持图片输入”。支持不超过 5 MB 的 PNG、JPEG、WebP 和 GIF。关闭标签页仍需确认，收藏网页仍按需申请书签权限。
-
-降级后的请求不再接受工具调用。接口明确返回截断或过滤状态时会显示响应不完整，不会执行其中的工具；流式工具参数必须收到完成状态后才会执行。停止前已取消的请求不会发送到接口，请求初始化失败后可直接重试。
-
-## 收藏到指定文件夹
-
-可以说“新建一个叫 openKylin 的收藏夹，把当前网页收藏进去”。模型通过 `bookmark_tab` 的 `folder_name` 参数指定名称，插件在 Firefox「其他书签」下新建或复用同名文件夹，并将当前网页保存进去。首次使用需授予书签权限，同一文件夹内的相同网址不会重复添加。同名文件夹有多个时会提示歧义，不会擅自选择。未指定名称时仍使用默认书签位置；暂不支持嵌套路径、指定其他父目录、单独新建空文件夹或修改、删除已有书签。
-
-## 总结腾讯文档与文档问答
-
-在浏览器打开腾讯文档或智能表格，选择「网页工具 → 总结此网页」或「和此网页对话」。首次使用时点击「前往腾讯文档授权」，按 Firefox 提示允许访问 `docs.qq.com`，再登录腾讯并同意只读授权。授权完成后会继续读取刚才的文档；授权期间切换了页面则需重新发起操作。智能表格按链接中的工作表和视图读取，链接未指定工作表时使用第一个可见工作表。
-
-读取的正文直接发送至当前选择的 OpenAI 兼容模型接口，不需要 Native Host 或 AI 子系统。腾讯凭据仅保存在当前 Firefox 会话中，不发送给模型。文档内容随对话上下文保存在本地；本分支不提供知识库保存或索引。腾讯文档总结和问答不启用模型的浏览器工具调用，文档内容只作为回答依据。
-
-更新后需要在 Firefox 重新加载扩展，以启用新增的 `identity` 授权权限。遇到网站权限、网络或授权返回格式错误时，界面会提示具体原因。重启浏览器或授权失效后需要重新授权。
-
-## 数据和兼容性
-
-- 请求由扩展后台直接发送至配置的接口，使用 Bearer API Key；远程地址须使用 HTTPS，本机回环地址支持 HTTP。密钥为空时不添加鉴权头。接口需接受标准 `messages`、SSE 流式响应及按需提供的 `tools`。
-- API Key、配置和后台会话上下文使用扩展本地存储，不同步；密钥不发送给网页脚本或模型列表，不写入请求日志。此存储不是加密凭据保险箱。
-- 后台保存最近 20 轮请求上下文，包含实际提交的网页资料、图片和工具结果。清空或删除对话会删除其后台上下文；更改配置的接口或模型名称后开启新的请求上下文。独立扩展安装后使用自己的本地存储。
-- 普通请求停止后取消网络读取，取消工具确认，忽略迟到结果。已成功执行的浏览器操作无法由取消请求撤销。
-- 图片仅在点击发送后传给当前所选模型的接口，并随后台上下文保存用于后续追问；完整数据说明见扩展“关于 → 隐私说明”。
-- 通用接口适配不等于保证所有供应商和模型支持工具、视觉或供应商专有参数。
-
-## 开发与构建
-
-需要 Node.js 22+、npm、Python 3（翻译测试与源码归档）。
+需要 Node.js 22 或更新版本及 npm。在仓库根目录执行：
 
 ```sh
 npm ci --ignore-scripts
-npm test
-npm run lint
-npm run build
+npm run build:chrome
 ```
 
-可选的真实 Firefox 集成测试（使用独立临时配置和本地模拟模型，不需要 API Key）：
+Chrome 安装包生成在 `dist/openkylin-browser-ai-chrome-<版本>.zip`，版本号来自 [`chrome/manifest.json`](chrome/manifest.json)。
 
-```sh
-python3 scripts/test_cloud_firefox.py --firefox /path/to/firefox
-```
+## 隐私与反馈
 
-测试覆盖设置增删改、连接测试、多轮对话、工具回传、图片与文字一起发送、图片追问及不支持图片的提示和窄窗口布局；截图保存在 `dist/cloud-smoke/`。真实服务商和签名安装流程仍需单独验证。
+发起模型请求时，所需的对话、网页内容或图片会发送至你配置的模型接口。模型配置和对话记录保存在扩展本地。腾讯文档授权凭据只保存在当前 Chrome 会话，并发送给腾讯文档服务。详见 [Chrome 版隐私政策](https://github.com/lisa0314/openkylin-browser-ai-chrome/wiki/Privacy-Policy)。
 
-产物为 `dist/openkylin-browser-ai-0.1.3.zip`，尚未签名。可在 `about:debugging#/runtime/this-firefox` 临时加载 `firefox/manifest.json` 进行开发测试。正式发布说明见 [SOURCE_BUILD.md](SOURCE_BUILD.md)。
+欢迎在 [GitHub Issues](https://github.com/lisa0314/openkylin-browser-ai-chrome/issues) 提交问题。请勿附带 API Key、授权凭据或私人文档。
 
-## 目录
-
-- `firefox/`：扩展源码；`model_settings.js` 管理设置界面，`model_store.js` 管理配置，`openai_client.js` 处理接口及 SSE，`cloud_backend.js` 管理会话与工具循环，`cloud_tools.js` 提供系统提示词和工具定义。
-- `scripts/`：测试、构建和翻译工具。
-- `docs/`：发布、审核和翻译说明。
-- `demo/`：旧版本实验演示，仅供历史参考，不是当前构建产物。
-- `dist/`：生成的扩展及源码归档，不纳入 Git。
-
-独立扩展 ID 为 `openkylin-browser-ai-cloud@openkylin.top`。该 ID 的配置和历史独立存储。Native Host 源码、DEB 配方和注册脚本已从当前项目移除；不会卸载用户系统中已安装的软件包。
-
-## 界面翻译
-
-使用 `scripts/translate_messages.py` 导出 Qt `.ts` / gettext `.po` 并导回语言目录，详见 [翻译工作流程](docs/translation-workflow.md)。
-
-
-## 发布渠道
-
-- `openai`：Mozilla 官方附加组件商店（AMO）公开上架，沿用已上架的 `-cloud` 条目，扩展 ID 为 `openkylin-browser-ai-cloud@openkylin.top`；本次更新为 0.1.3（仅调整简介文案）。提交材料位于 `dist/amo-cloud-0.1.3/`，流程见 [AMO_RELEASE.md](docs/AMO_RELEASE.md)。
-- `openkylin/huanghe`：Mozilla 插件个人仓库维护/分发的 Native Host 版本，扩展 ID 为 `openkylin-browser-ai@openkylin.top`。两个分支的发布条目、版本号和提交包分别维护，不能混用。
+上游项目见 [openKylin Gitee 仓库](https://gitee.com/openkylin/openkylin-browser-ai)。本项目采用 [Apache License 2.0](LICENSE)。
