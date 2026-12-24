@@ -1942,5 +1942,172 @@
         "content": "$1"
       }
     }
+  },
+  "research_title": {
+    "message": "网页调研"
+  },
+  "research_goal": {
+    "message": "调研目标"
+  },
+  "research_goal_example": {
+    "message": "例如「汇总这些网页的要点」或「按价格、部署方式和隐私条款对比」。"
+  },
+  "research_notice": {
+    "message": "调研进度保存在本机。所选网页的摘录会发送给侧栏当前所选的模型。"
+  },
+  "research_start": {
+    "message": "开始调研"
+  },
+  "research_pause": {
+    "message": "暂停"
+  },
+  "research_resume": {
+    "message": "继续任务"
+  },
+  "research_retry": {
+    "message": "重试失败网页"
+  },
+  "research_delete": {
+    "message": "删除任务"
+  },
+  "research_confirm_delete": {
+    "message": "删除这项调研及保存的进度和摘录？已归档的报告可在历史中查看。"
+  },
+  "research_export": {
+    "message": "导出报告"
+  },
+  "research_report": {
+    "message": "调研报告"
+  },
+  "research_progress_count": {
+    "message": "已处理 $processed$ / $total$ 个网页",
+    "placeholders": {
+      "processed": {
+        "content": "$1"
+      },
+      "total": {
+        "content": "$2"
+      }
+    }
+  },
+  "research_reading": {
+    "message": "正在读取网页…"
+  },
+  "research_read_done": {
+    "message": "已保存摘录"
+  },
+  "research_read_truncated": {
+    "message": "已保存摘录。部分网页内容因长度限制未纳入。"
+  },
+  "research_waiting": {
+    "message": "等待处理"
+  },
+  "research_report_done": {
+    "message": "报告已生成"
+  },
+  "research_report_failed": {
+    "message": "报告生成失败"
+  },
+  "research_paused": {
+    "message": "已暂停"
+  },
+  "research_unavailable": {
+    "message": "无法读取调研任务，请重试。"
+  },
+  "research_existing": {
+    "message": "已有调研任务，请先查看当前任务。"
+  },
+  "research_task_changed": {
+    "message": "任务状态已变化，请重新打开网页调研查看。"
+  },
+  "research_goal_required": {
+    "message": "请输入不超过 500 字的调研目标。"
+  },
+  "research_select_pages": {
+    "message": "请选择 2 至 5 个不同的网页。"
+  },
+  "research_page_changed": {
+    "message": "选中的标签页已移动或网址已变化。请回到原网页后重试。"
+  },
+  "research_page_unreadable": {
+    "message": "此网页没有可读取的正文。"
+  },
+  "research_need_readable_pages": {
+    "message": "至少需要两个可读取的网页。请检查失败的标签页后重试。"
+  },
+  "research_model_changed": {
+    "message": "原模型或接口已变更。请恢复原配置后继续，或新建任务。"
+  },
+  "research_invalid_report": {
+    "message": "模型未返回含可核实摘录的有效报告。可继续任务以重试。"
+  },
+  "research_no_evidence": {
+    "message": "摘录中未找到依据"
+  },
+  "research_privacy": {
+    "message": "网页调研的目标、选中网页的标题和网址、摘录、进度和报告会保存在本机，用于恢复任务。生成报告时，目标、网页标题和摘录会发送给你选择的模型。已完成的报告及引用也会保存在本机的历史中。可以在网页调研和历史中分别删除任务与报告。"
+  },
+  "research_previous_report": {
+    "message": "上次生成的报告"
+  },
+  "research_goal_placeholder": {
+    "message": "你想从这些网页了解什么？"
+  },
+  "research_generating_report": {
+    "message": "正在生成调研报告…"
+  },
+  "research_new_task": {
+    "message": "新建调研"
+  },
+  "research_history": {
+    "message": "调研报告"
+  },
+  "research_no_history": {
+    "message": "暂无调研报告。"
+  },
+  "research_delete_history": {
+    "message": "从历史中删除这份报告？"
+  },
+  "research_model_connecting": {
+    "message": "正在连接所选模型…"
+  },
+  "research_model_waiting": {
+    "message": "等待模型返回首段内容"
+  },
+  "research_model_reasoning": {
+    "message": "已收到模型推理输出"
+  },
+  "research_model_output": {
+    "message": "已收到 $count$ 个报告字符",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "research_model_elapsed": {
+    "message": "已用时 $count$ 秒",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "research_model_silence": {
+    "message": "距上次输出 $count$ 秒",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "research_activity_reconnecting": {
+    "message": "正在重新连接以查看模型状态…"
+  },
+  "research_report_idle": {
+    "message": "等待模型输出超时。点击「继续任务」可使用已保存的网页摘录重试。"
+  },
+  "research_report_limit": {
+    "message": "报告生成已达到最长用时。点击「继续任务」可使用已保存的网页摘录重试。"
   }
 }

@@ -90,63 +90,89 @@
 
       <p id="pageContextStatus" class="context-status" hidden></p>
 
-      <section id="historyDialog" class="history-dialog" aria-label="历史对话" hidden data-i18n-aria-label="conversation_history_60636b">
+      <section id="historyDialog" class="history-dialog" aria-label="历史" hidden data-i18n-aria-label="history_b0385c">
         <div class="history-panel" role="dialog" aria-modal="true" aria-labelledby="historyTitle">
           <div class="history-header">
-            <h2 id="historyTitle"><span data-i18n="conversation_history_60636b">历史对话</span></h2>
+            <h2 id="historyTitle" data-i18n="history_b0385c">历史</h2>
             <button id="closeHistoryButton" class="secondary" type="button"><span data-i18n="close_3fd47e">关闭</span></button>
           </div>
-          <section id="conversationList" class="conversation-list" aria-label="历史对话列表" data-i18n-aria-label="conversation_list_7844fd"></section>
-        </div>
-      </section>
-
-      <section id="workflowDialog" class="workflow-dialog" aria-label="多网页查询对比" hidden data-i18n-aria-label="compare_pages_e1ed53">
-        <div class="workflow-panel" role="dialog" aria-modal="true" aria-labelledby="workflowTitle">
-          <div class="workflow-header">
-            <div>
-              <h2 id="workflowTitle"><span data-i18n="compare_pages_e1ed53">多网页查询对比</span></h2>
-              <p id="workflowRunStatus" class="workflow-run-status"><span data-i18n="configure_task_eb70e7">配置任务</span></p>
-            </div>
-            <button id="closeWorkflowButton" class="secondary workflow-close-button" type="button" aria-label="关闭" title="关闭" data-i18n-aria-label="close_3fd47e" data-i18n-title="close_3fd47e">
-              ×
-            </button>
+          <div class="history-content">
+            <section aria-labelledby="researchHistoryTitle">
+              <h3 id="researchHistoryTitle" data-i18n="research_history">调研报告</h3>
+              <div id="researchHistoryList" class="conversation-list"></div>
+            </section>
+            <section aria-labelledby="historyConversationTitle">
+              <h3 id="historyConversationTitle" data-i18n="conversation_history_60636b">历史对话</h3>
+              <div id="conversationList" class="conversation-list"></div>
+            </section>
           </div>
-
-          <form id="comparisonAgentForm" class="workflow-form">
-            <label class="workflow-field" for="comparisonFields">
-              <span><span data-i18n="query_and_comparison_requirements_3abe09">查询与对比要求</span></span>
-              <textarea id="comparisonFields" rows="2" maxlength="500" placeholder="请分别总结这几个网页的主题，分析它们的差异" required data-i18n-placeholder="summarize_each_page_s_topic_a7e9ec" data-i18n-value="summarize_each_page_s_topic_a7e9ec">请分别总结这几个网页的主题，分析它们的差异</textarea>
-            </label>
-
-            <div class="workflow-tabs-fieldset" role="group" aria-labelledby="workflowTabsLabel">
-              <div class="workflow-tabs-header">
-                <span id="workflowTabsLabel"><span data-i18n="select_pages_196a8c">选择网页（2–5 个）</span></span>
-                <button id="refreshWorkflowTabsButton" class="secondary workflow-icon-button" type="button" aria-label="刷新网页列表" title="刷新网页列表" data-i18n-aria-label="refresh_page_list_4448c2" data-i18n-title="refresh_page_list_4448c2">
-                  ↻
-                </button>
-              </div>
-              <div id="workflowTabList" class="workflow-tab-list"></div>
-            </div>
-
-            <p id="workflowValidation" class="workflow-validation" role="alert" hidden></p>
-
-            <div class="workflow-actions">
-              <button id="cancelWorkflowButton" class="secondary" type="button" hidden><span data-i18n="stop_ca4d97">停止</span></button>
-              <button id="startComparisonButton" type="submit"><span data-i18n="start_d2bb02">开始</span></button>
-            </div>
-          </form>
-
-          <section id="workflowProgress" class="workflow-progress" aria-label="执行进度" hidden data-i18n-aria-label="progress_32ed4a">
-            <h3><span data-i18n="progress_32ed4a">执行进度</span></h3>
-            <ol id="workflowSteps" class="workflow-steps"></ol>
-          </section>
-
-          <section id="workflowResult" class="workflow-result" aria-label="对比结果" aria-live="polite" hidden data-i18n-aria-label="comparison_results_0491c1">
-            <h3><span data-i18n="comparison_results_0491c1">对比结果</span></h3>
-            <div id="workflowResultContent" class="workflow-result-content"></div>
-          </section>
         </div>
       </section>
+
+      <dialog id="researchDialog" class="workflow-panel research-dialog" aria-labelledby="researchTitle">
+        <div class="workflow-header">
+          <h2 id="researchTitle" data-i18n="research_title">网页调研</h2>
+          <button id="closeResearchButton" class="secondary workflow-close-button" type="button"
+            data-i18n-aria-label="close_3fd47e" data-i18n-title="close_3fd47e">×</button>
+        </div>
+        <form id="researchForm" class="workflow-form">
+          <label class="workflow-field">
+            <span data-i18n="research_goal">调研目标</span>
+            <textarea id="researchGoal" rows="2" maxlength="500" required
+              data-i18n-placeholder="research_goal_placeholder" aria-describedby="researchGoalExample"></textarea>
+            <small id="researchGoalExample" class="workflow-step-detail" data-i18n="research_goal_example"></small>
+          </label>
+          <div role="group" aria-labelledby="researchTabsLabel">
+            <div class="workflow-tabs-header">
+              <span id="researchTabsLabel" data-i18n="select_pages_196a8c">选择网页（2–5 个）</span>
+              <button id="refreshResearchTabs" class="secondary workflow-icon-button" type="button"
+                data-i18n-aria-label="refresh_page_list_4448c2" data-i18n-title="refresh_page_list_4448c2">↻</button>
+            </div>
+            <div id="researchTabs" class="workflow-tab-list"></div>
+          </div>
+          <p class="workflow-step-detail" data-i18n="research_notice">调研进度保存在本机，选中网页的摘录会发送到所选模型。</p>
+          <div class="workflow-actions">
+            <button id="startResearchButton" type="submit" data-i18n="research_start">开始调研</button>
+          </div>
+        </form>
+        <p id="researchError" class="workflow-validation" role="alert" hidden></p>
+        <section id="researchProgress" class="workflow-progress" aria-labelledby="researchProgressLabel" hidden>
+          <h3 id="researchProgressLabel" data-i18n="progress_32ed4a">执行进度</h3>
+          <p id="researchTaskGoal" class="research-task-goal"></p>
+          <progress id="researchProgressBar" aria-labelledby="researchProgressLabel" value="0" max="1"></progress>
+          <p id="researchProgressStatus" class="workflow-run-status" role="status"></p>
+          <p id="researchModelActivity" class="workflow-step-detail research-model-activity" hidden></p>
+          <ol id="researchSteps" class="workflow-steps"></ol>
+          <div class="workflow-actions research-actions">
+            <button id="pauseResearchButton" class="secondary" type="button" data-i18n="research_pause" hidden>暂停</button>
+            <button id="resumeResearchButton" type="button" data-i18n="research_resume" hidden>继续任务</button>
+            <button id="retryResearchButton" type="button" data-i18n="research_retry" hidden>重试失败网页</button>
+            <button id="deleteResearchButton" class="secondary" type="button" data-i18n="research_delete" hidden>删除任务</button>
+          </div>
+        </section>
+        <section id="researchResult" class="workflow-result" aria-labelledby="researchResultTitle" hidden>
+          <div class="workflow-header">
+            <h3 id="researchResultTitle" data-i18n="research_report">调研报告</h3>
+            <button id="exportResearchButton" class="secondary" type="button"
+              data-i18n="research_export">导出报告</button>
+          </div>
+          <div id="researchResultContent" class="workflow-result-content"></div>
+        </section>
+      </dialog>
+
+      <dialog id="researchHistoryDialog" class="workflow-panel research-dialog" aria-labelledby="archivedResearchTitle">
+        <div class="workflow-header">
+          <h2 id="archivedResearchTitle" data-i18n="research_report">调研报告</h2>
+          <button id="closeResearchHistoryButton" class="secondary workflow-close-button" type="button"
+            data-i18n-aria-label="close_3fd47e" data-i18n-title="close_3fd47e">×</button>
+        </div>
+        <p id="archivedResearchGoal" class="research-task-goal"></p>
+        <div class="workflow-header">
+          <button id="exportArchivedResearchButton" class="secondary" type="button"
+            data-i18n="research_export">导出报告</button>
+        </div>
+        <div id="archivedResearchContent" class="workflow-result-content"></div>
+      </dialog>
 
       <section id="messages" class="messages" aria-live="polite"></section>
       <div id="pageContextClearAction" class="page-context-clear-action" hidden>
@@ -187,7 +213,7 @@
               <path d="M12 7h.01"></path>
             </svg>
           </button>
-          <button id="comparisonAgentButton" class="secondary top-icon-button" type="button" aria-label="多网页查询对比" title="多网页查询对比" data-i18n-aria-label="compare_pages_e1ed53" data-i18n-title="compare_pages_e1ed53">
+          <button id="webResearchButton" class="secondary top-icon-button" type="button" aria-label="网页调研" title="网页调研" data-i18n-aria-label="research_title" data-i18n-title="research_title">
             <svg class="button-icon" viewBox="0 0 24 24" aria-hidden="true">
               <path d="M8 4H4v16h4"></path>
               <path d="M16 4h4v16h-4"></path>
@@ -286,6 +312,7 @@
     <script src="markdown.js"></script>
     <script src="dialogs.js"></script>
     <script src="model_settings.js"></script>
+    <script src="research_panel.js"></script>
     <script src="popup.js"></script>
   </body>
 </html>

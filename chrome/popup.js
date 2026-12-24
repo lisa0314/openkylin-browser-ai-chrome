@@ -57,22 +57,7 @@ const clearPageContextActionButton = document.getElementById("clearPageContextAc
 const historyDialogEl = document.getElementById("historyDialog");
 const closeHistoryButton = document.getElementById("closeHistoryButton");
 const conversationListEl = document.getElementById("conversationList");
-const comparisonAgentButton = document.getElementById("comparisonAgentButton");
-const workflowDialogEl = document.getElementById("workflowDialog");
-const closeWorkflowButton = document.getElementById("closeWorkflowButton");
-const comparisonAgentForm = document.getElementById("comparisonAgentForm");
-const comparisonFieldsEl = document.getElementById("comparisonFields");
-const refreshWorkflowTabsButton = document.getElementById("refreshWorkflowTabsButton");
-const workflowTabListEl = document.getElementById("workflowTabList");
-const workflowValidationEl = document.getElementById("workflowValidation");
-const startComparisonButton = document.getElementById("startComparisonButton");
-const cancelWorkflowButton = document.getElementById("cancelWorkflowButton");
-const workflowProgressEl = document.getElementById("workflowProgress");
-const workflowStepsEl = document.getElementById("workflowSteps");
-const workflowRunStatusEl = document.getElementById("workflowRunStatus");
-const workflowResultEl = document.getElementById("workflowResult");
-const workflowResultContentEl = document.getElementById("workflowResultContent");
-
+const webResearchButton = document.getElementById("webResearchButton");
 const STORAGE_KEYS = {
   conversations: "kylin-genai.conversations.v1",
   activeConversationId: "kylin-genai.activeConversationId.v1",
@@ -139,10 +124,6 @@ const assistantMessages = new Map();
 const requestConversations = new Map();
 const CHAT_RESPONSE_TIMEOUT_MS = 120000;
 const MODEL_LIST_REFRESH_INTERVAL_MS = 5000;
-const MIN_COMPARISON_TABS = 2;
-const MAX_COMPARISON_TABS = 5;
-const MAX_COMPARISON_PROMPT_CONTENT = 80000;
-
 let conversations = [];
 let activeConversationId = "";
 let backgroundPort = null;
@@ -154,9 +135,6 @@ let isComposing = false;
 let compositionEndedAt = 0;
 let pendingImageContext = null;
 let contextClearPending = false;
-let comparisonAgentTabs = [];
-let comparisonAgentRun = null;
-const completedComparisonRequests = new Set();
 let imageSelectionVersion = 0;
 const startupConversationIds = new Set();
 let supportedModels = [];
@@ -421,35 +399,6 @@ function getFirstCloudModel() {
 
 function canUseTools(model) {
   return Boolean(model?.supportsToolChoice);
-}
-
-function getFirstToolChoiceModel() {
-  return supportedModels.find(canUseTools) || null;
-}
-
-async function ensureToolChoiceModelForFeature(actionLabel) {
-  const selectedModel = getSelectedModel();
-  if (canUseTools(selectedModel)) {
-    return true;
-  }
-  const toolModel = getFirstToolChoiceModel();
-  if (!toolModel) {
-    await SidebarDialogs.alert(L10n.get("no_model_with_tool_support_169946", [actionLabel]));
-    focusMessageInput();
-    return false;
-  }
-  const confirmed = await SidebarDialogs.confirm(
-    L10n.get("the_current_model_does_not_8646a5", [toolModel.displayName || toolModel.name, actionLabel])
-  );
-  if (!confirmed) {
-    setStatus(L10n.get("cancelled_a37778"));
-    focusMessageInput();
-    return false;
-  }
-  modelPreferences.selectedModelName = toolModel.name;
-  resetFeaturePreferencesForModel(toolModel);
-  renderModelControls();
-  return true;
 }
 
 function getModelGroupKey(model) {
@@ -1166,7 +1115,7 @@ function renderPendingAssistant(isSending = Boolean(currentRequest)) {
   const existing = messagesEl.querySelector(".assistant-pending");
   const show = isSending && currentRequest &&
     currentRequest.conversationId === activeConversationId &&
-    currentRequest.purpose !== "comparison-agent" && !currentRequest.hasOutput && !currentRequest.stopRequested;
+    !currentRequest.hasOutput && !currentRequest.stopRequested;
   if (!show) {
     existing?.remove();
     return;
@@ -1333,7 +1282,6 @@ function clearResponseTimeout() {
 
 function failCurrentRequest(text, options = {}) {
   const requestId = options.requestId || currentRequest?.id || "";
-  const failedRequest = !requestId || currentRequest?.id === requestId ? currentRequest : null;
   const conversationId =
     options.conversationId ||
     requestConversations.get(requestId) ||
@@ -1348,17 +1296,6 @@ function failCurrentRequest(text, options = {}) {
     currentRequest = null;
   }
   setSending(false);
-  if (
-    failedRequest?.purpose === "comparison-agent" &&
-    comparisonAgentRun?.id === failedRequest.agentRunId &&
-    comparisonAgentRun.status === "running"
-  ) {
-    workflowDialogEl.hidden = false;
-    setWorkflowValidation(text);
-    setStatus(L10n.get("could_not_generate_the_page_3f45d5"));
-    finishComparisonAgentRun("error", L10n.get("report_generation_failed_a86d81"), text);
-    return;
-  }
   addErrorToConversation(conversationId, text);
   setStatus(L10n.get("an_error_occurred_0cb3fb"));
   focusMessageInput();
@@ -1376,7 +1313,7 @@ function startResponseTimeout(requestId, conversationId, stage = L10n.get("waiti
       conversationId
     });
     const timeoutSeconds = Math.round(CHAT_RESPONSE_TIMEOUT_MS / 1000);
-    const label = currentRequest.purpose === "comparison-agent" ? L10n.get("page_comparison_a2e963") : L10n.get("request_393e12");
+    const label = L10n.get("request_393e12");
     console.warn("[xiaok] response timeout", {
       requestId, conversationId, stage,
       modelName: currentRequest.modelName,
@@ -1464,6 +1401,7 @@ function setSending(isSending) {
   historyButton.disabled = isSending;
   newConversationButton.disabled = isSending;
   webToolsButton.disabled = isSending;
+  webResearchButton.disabled = isSending;
   summarizePageButton.disabled = isSending;
   chatPageButton.disabled = isSending;
   modelSelectEl.disabled = isSending || !getSelectedModel();
@@ -1471,7 +1409,6 @@ function setSending(isSending) {
   imageUploadButton.disabled = isSending;
   clearPageContextButton.disabled = isSending;
   clearPageContextActionButton.disabled = isSending;
-  comparisonAgentButton.disabled = isSending || comparisonAgentRun?.status === "running";
   if (!isSending) {
     renderModelControls();
   }
@@ -1562,9 +1499,7 @@ function startChat(text, options = {}) {
   const requestId = crypto.randomUUID();
   currentRequest = {
     id: requestId,
-    conversationId: conversation.id,
-    purpose: options.purpose || "chat",
-    agentRunId: options.agentRunId || ""
+    conversationId: conversation.id
   };
   requestConversations.set(requestId, conversation.id);
   addMessageToConversation(conversation.id, "user", messageText, {
@@ -1681,35 +1616,24 @@ function buildPageSummaryPrompt(context) {
   return context.source === "tencent" ? L10n.get("tencent_untrusted_content") + "\n\n" + prompt : prompt;
 }
 
-function setWorkflowValidation(text = "") {
-  workflowValidationEl.textContent = text;
-  workflowValidationEl.hidden = !text;
-}
-
-function getSelectedComparisonTabIds() {
-  return Array.from(workflowTabListEl.querySelectorAll('input[name="comparison-tab"]:checked'))
-    .map((input) => Number(input.value))
-    .filter(Number.isInteger);
-}
-
-function renderComparisonAgentTabs(selectedIds = new Set()) {
-  workflowTabListEl.replaceChildren();
-  if (comparisonAgentTabs.length === 0) {
+function renderWorkflowTabs(container, tabs, selectedIds) {
+  container.replaceChildren();
+  if (tabs.length === 0) {
     const empty = document.createElement("p");
     empty.className = "workflow-empty";
     empty.textContent = L10n.get("no_readable_pages_in_this_710318");
-    workflowTabListEl.appendChild(empty);
+    container.appendChild(empty);
     return;
   }
 
-  for (const tab of comparisonAgentTabs) {
+  for (const tab of tabs) {
     const option = document.createElement("label");
     option.className = "workflow-tab-option";
 
     const checkbox = document.createElement("input");
     checkbox.type = "checkbox";
-    checkbox.name = "comparison-tab";
     checkbox.value = String(tab.id);
+    checkbox.dataset.url = tab.url;
     checkbox.checked = selectedIds.has(tab.id);
 
     const copy = document.createElement("span");
@@ -1724,201 +1648,8 @@ function renderComparisonAgentTabs(selectedIds = new Set()) {
     url.title = tab.url;
     copy.append(title, url);
     option.append(checkbox, copy);
-    workflowTabListEl.appendChild(option);
+    container.appendChild(option);
   }
-}
-
-async function refreshComparisonAgentTabs() {
-  const selectedIds = new Set(getSelectedComparisonTabIds());
-  refreshWorkflowTabsButton.disabled = true;
-  setWorkflowValidation();
-  if (comparisonAgentRun?.status !== "running") {
-    workflowRunStatusEl.textContent = L10n.get("loading_pages_490e9d");
-  }
-
-  try {
-    const response = await sendRuntimeMessage({ type: "agent-list-tabs" });
-    if (!response?.ok) {
-      throw new Error(response?.error || L10n.get("cannot_load_page_list_28ac53"));
-    }
-    comparisonAgentTabs = Array.isArray(response.tabs) ? response.tabs : [];
-    renderComparisonAgentTabs(selectedIds);
-    if (comparisonAgentRun?.status !== "running") {
-      workflowRunStatusEl.textContent = L10n.get("configure_task_eb70e7");
-    }
-  } catch (error) {
-    comparisonAgentTabs = [];
-    renderComparisonAgentTabs();
-    setWorkflowValidation(error.message);
-    workflowRunStatusEl.textContent = L10n.get("could_not_load_pages_ac3faf");
-  } finally {
-    refreshWorkflowTabsButton.disabled = comparisonAgentRun?.status === "running";
-  }
-}
-
-function setComparisonAgentRunning(running) {
-  comparisonFieldsEl.disabled = running;
-  refreshWorkflowTabsButton.disabled = running;
-  startComparisonButton.disabled = running;
-  cancelWorkflowButton.hidden = !running;
-  cancelWorkflowButton.disabled = false;
-  workflowTabListEl.querySelectorAll("input").forEach((input) => {
-    input.disabled = running;
-  });
-  comparisonAgentButton.disabled = running || Boolean(currentRequest);
-}
-
-function renderComparisonAgentSteps() {
-  workflowStepsEl.replaceChildren();
-  const steps = comparisonAgentRun?.steps || [];
-  workflowProgressEl.hidden = steps.length === 0;
-  for (const step of steps) {
-    const item = document.createElement("li");
-    item.className = "workflow-step";
-    item.dataset.status = step.status;
-
-    const copy = document.createElement("div");
-    copy.className = "workflow-step-copy";
-    const title = document.createElement("div");
-    title.className = "workflow-step-title";
-    title.textContent = step.title;
-    const detail = document.createElement("div");
-    detail.className = "workflow-step-detail";
-    detail.textContent = step.detail || L10n.get("pending_4f021f");
-    copy.append(title, detail);
-    item.appendChild(copy);
-    workflowStepsEl.appendChild(item);
-  }
-}
-
-function updateComparisonAgentStep(stepId, status, detail) {
-  const step = comparisonAgentRun?.steps.find((item) => item.id === stepId);
-  if (!step) {
-    return;
-  }
-  step.status = status;
-  step.detail = detail;
-  renderComparisonAgentSteps();
-}
-
-function finishComparisonAgentRun(status, statusText, analysisDetail = "") {
-  if (!comparisonAgentRun) {
-    return;
-  }
-  comparisonAgentRun.status = status;
-  comparisonAgentRun.cancelled = status === "cancelled";
-  if (analysisDetail) {
-    updateComparisonAgentStep("analyze", status === "complete" ? "complete" : status, analysisDetail);
-  }
-  if (status === "cancelled") {
-    for (const step of comparisonAgentRun.steps) {
-      if (step.status === "pending" || step.status === "running") {
-        step.status = "cancelled";
-        step.detail = L10n.get("stopped_f00645");
-      }
-    }
-  }
-  workflowRunStatusEl.textContent = statusText;
-  setComparisonAgentRunning(false);
-  renderComparisonAgentSteps();
-  if (status === "complete") {
-    setStatus(L10n.get("page_comparison_report_generated_fe079f"));
-    requestAnimationFrame(() => workflowResultEl.scrollIntoView({ block: "start" }));
-  }
-}
-
-function normalizeAgentPageObservation(tab, response) {
-  return {
-    tabId: tab.id,
-    title: response.title || tab.title || L10n.get("untitled_page_8efeaa"),
-    url: response.url || tab.url || "",
-    text: response.text || "",
-    semanticHtml: response.semanticHtml || "",
-    tablesMarkdown: response.tablesMarkdown || "",
-    tableCount: Number(response.tableCount) || 0,
-    truncated: Boolean(response.truncated || response.semanticHtmlTruncated || response.tablesTruncated)
-  };
-}
-
-function buildComparisonAgentPrompt(observations, fields, useStructuredTool) {
-  const perPageBudget = Math.max(8000, Math.floor(MAX_COMPARISON_PROMPT_CONTENT / observations.length));
-  const pageSections = observations.map((page, index) => {
-    const tableBudget = Math.floor(perPageBudget * 0.4);
-    const htmlBudget = Math.floor(perPageBudget * 0.35);
-    const textBudget = perPageBudget - tableBudget - htmlBudget;
-    return L10n.get("untrusted_page_index_title_url_f446a3", [index + 1, page.title, page.url, page.truncated ? L10n.get("note_page_content_may_be_1e74e1") : "", page.tablesMarkdown.slice(0, tableBudget) || L10n.get("no_table_elements_found_e17986"), page.semanticHtml.slice(0, htmlBudget) || L10n.get("no_semantic_html_extracted_a7f620"), page.text.slice(0, textBudget)]);
-  });
-
-  const outputInstruction = useStructuredTool
-    ? L10n.get("after_analysis_call_submit_comparison_ea7e2a")
-    : L10n.get("return_only_a_valid_json_252948");
-
-  return L10n.get("you_are_the_analysis_step_229f81", [fields, outputInstruction, pageSections.join("\n\n")]);
-}
-
-function parseComparisonAgentResult(rawText, observations) {
-  let jsonText = String(rawText || "").trim();
-  jsonText = jsonText.replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/, "").trim();
-  const firstBrace = jsonText.indexOf("{");
-  const lastBrace = jsonText.lastIndexOf("}");
-  if (firstBrace === -1 || lastBrace <= firstBrace) {
-    throw new Error(L10n.get("the_model_did_not_return_b5b324"));
-  }
-
-  let parsed;
-  try {
-    parsed = JSON.parse(jsonText.slice(firstBrace, lastBrace + 1));
-  } catch (error) {
-    throw new Error(L10n.get("the_comparison_data_returned_by_7eb5f0"));
-  }
-
-  // Accept older saved reports as well as the current schema.
-  const sourcePages = Array.isArray(parsed.pages) ? parsed.pages : parsed.products;
-  const modelPages = Array.isArray(sourcePages) ? sourcePages : [];
-  const pages = observations.map((source, index) => ({
-    name:
-      typeof modelPages[index]?.name === "string" && modelPages[index].name.trim()
-        ? modelPages[index].name.trim().slice(0, 120)
-        : source.title,
-    url: source.url
-  }));
-
-  const rows = (Array.isArray(parsed.rows) ? parsed.rows : [])
-    .filter((row) => row && typeof row.field === "string" && row.field.trim())
-    .map((row) => ({
-      field: row.field.trim().slice(0, 120),
-      values: pages.map((page, index) => {
-        const item = Array.isArray(row.values) ? row.values[index] : null;
-        if (item && typeof item === "object") {
-          return {
-            value: typeof item.value === "string" && item.value.trim() ? item.value.trim() : L10n.get("not_found_12129b"),
-            evidence: typeof item.evidence === "string" ? item.evidence.trim() : ""
-          };
-        }
-        return {
-          value: typeof item === "string" && item.trim() ? item.trim() : L10n.get("not_found_12129b"),
-          evidence: ""
-        };
-      })
-    }));
-
-  if (rows.length === 0) {
-    throw new Error(L10n.get("the_comparison_data_has_no_2c042a"));
-  }
-
-  const normalizeList = (value) =>
-    (Array.isArray(value) ? value : [])
-      .filter((item) => typeof item === "string" && item.trim())
-      .map((item) => item.trim().slice(0, 1000));
-
-  return {
-    title: typeof parsed.title === "string" && parsed.title.trim() ? parsed.title.trim().slice(0, 160) : L10n.get("page_comparison_results_65ffc4"),
-    pages,
-    rows,
-    differences: normalizeList(parsed.differences),
-    recommendations: normalizeList(parsed.recommendations),
-    risks: normalizeList(parsed.risks)
-  };
 }
 
 function appendComparisonResultList(container, titleText, items) {
@@ -1939,7 +1670,7 @@ function appendComparisonResultList(container, titleText, items) {
   container.appendChild(section);
 }
 
-function renderComparisonResultContent(container, result) {
+function renderComparisonResultContent(container, result, linkEvidence = false) {
   const summary = document.createElement("p");
   summary.className = "workflow-result-summary";
   summary.textContent = result.title;
@@ -1974,12 +1705,7 @@ function renderComparisonResultContent(container, result) {
       value.className = "workflow-result-value";
       value.textContent = item.value;
       cell.appendChild(value);
-      if (item.evidence) {
-        const evidence = document.createElement("div");
-        evidence.className = "workflow-result-evidence";
-        evidence.textContent = L10n.get("evidence_e5379d", [item.evidence]);
-        cell.appendChild(evidence);
-      }
+      appendReportEvidence(cell, item.evidence, linkEvidence ? item.sourceUrl : "");
       tableRow.appendChild(cell);
     }
     body.appendChild(tableRow);
@@ -1991,14 +1717,35 @@ function renderComparisonResultContent(container, result) {
   appendComparisonResultList(container, L10n.get("key_differences_24a35c"), result.differences);
   appendComparisonResultList(container, L10n.get("overall_conclusions_97b5a9"), result.recommendations);
   appendComparisonResultList(container, L10n.get("missing_information_and_risks_44ea69"), result.risks);
+  appendReportSources(container, result.pages);
+}
 
+function appendReportEvidence(container, quote, url) {
+  if (!quote) return;
+  const evidence = document.createElement("div");
+  evidence.className = "workflow-result-evidence";
+  const label = L10n.get("evidence_e5379d", [quote]);
+  if (url) {
+    const link = document.createElement("a");
+    link.href = url;
+    link.target = "_blank";
+    link.rel = "noopener noreferrer";
+    link.textContent = label;
+    evidence.appendChild(link);
+  } else {
+    evidence.textContent = label;
+  }
+  container.appendChild(evidence);
+}
+
+function appendReportSources(container, pages) {
   const sources = document.createElement("section");
   sources.className = "workflow-result-section";
   const sourcesTitle = document.createElement("h4");
   sourcesTitle.textContent = L10n.get("sources_a488e9");
   const sourceList = document.createElement("div");
   sourceList.className = "workflow-result-sources";
-  for (const page of result.pages) {
+  for (const page of pages) {
     const link = document.createElement("a");
     link.className = "workflow-result-source";
     link.href = page.url;
@@ -2012,285 +1759,9 @@ function renderComparisonResultContent(container, result) {
   container.appendChild(sources);
 }
 
-function renderComparisonAgentResult(result) {
-  workflowResultContentEl.replaceChildren();
-  renderComparisonResultContent(workflowResultContentEl, result);
-  workflowResultEl.hidden = false;
-}
-
-function buildComparisonRequestText(fields, tabs) {
-  const pageTitles = tabs.map((tab) => tab.title || tab.url || L10n.get("untitled_page_8efeaa")).join("、");
-  return L10n.get("page_comparison_pages_529b6b", [fields, pageTitles]);
-}
-
-function buildComparisonResultText(result) {
-  const sections = [result.title];
-  for (const row of result.rows) {
-    const values = result.pages.map((page, index) => {
-      const item = row.values[index];
-      const evidence = item?.evidence ? L10n.get("evidence_07c704", [item.evidence]) : "";
-      return `- ${page.name}：${item?.value || L10n.get("not_found_12129b")}${evidence}`;
-    });
-    sections.push(`${row.field}\n${values.join("\n")}`);
-  }
-  const appendList = (title, items) => {
-    if (items.length) {
-      sections.push(`${title}\n${items.map((item) => `- ${item}`).join("\n")}`);
-    }
-  };
-  appendList(L10n.get("key_differences_24a35c"), result.differences);
-  appendList(L10n.get("overall_conclusions_97b5a9"), result.recommendations);
-  appendList(L10n.get("missing_information_and_risks_44ea69"), result.risks);
-  appendList(
-    L10n.get("sources_a488e9"),
-    result.pages.map((page) => `${page.name}：${page.url}`)
-  );
-  return sections.join("\n\n");
-}
-
-function parseToolCallForUi(call) {
-  const functionCall = call?.function && typeof call.function === "object" ? call.function : null;
-  const name = call?.tool_name || call?.name || functionCall?.name || "";
-  const rawArguments = call?.arguments_json ?? call?.arguments ?? functionCall?.arguments ?? {};
-  let args = rawArguments;
-  if (typeof rawArguments === "string") {
-    try {
-      args = JSON.parse(rawArguments || "{}");
-    } catch (error) {
-      args = {};
-    }
-  }
-  return { name, args: args && typeof args === "object" ? args : {} };
-}
-
-function startComparisonAgentModelRequest(prompt) {
-  const requestId = crypto.randomUUID();
-  const conversationId = comparisonAgentRun.conversationId;
-  comparisonAgentRun.reportText = "";
-  comparisonAgentRun.reasoningText = "";
-  currentRequest = {
-    id: requestId,
-    conversationId,
-    purpose: "comparison-agent",
-    agentRunId: comparisonAgentRun.id
-  };
-  setSending(true);
-  setStatus(L10n.get("generating_page_comparison_report_26904d"));
-  startResponseTimeout(requestId, conversationId);
-  const modelOptions = getModelRequestOptions();
-  currentRequest.modelName = modelOptions.modelName;
-  currentRequest.promptLength = prompt.length;
-  // Forced report selection can produce an empty completion with public-cloud
-  // adapters. Request the report in the prompt and let all models use auto.
-  const sent = sendToNative({
-    type: "chat",
-    id: requestId,
-    conversationId,
-    text: prompt,
-    ...modelOptions,
-    toolChoiceMode: modelOptions.toolChoiceMode,
-    specificTool: ""
-  });
-  if (!sent) {
-    failCurrentRequest(L10n.get("could_not_send_message_4f198d", [lastNativeSendError || L10n.get("extension_background_is_disconnected_007fc1")]), {
-      requestId,
-      conversationId
-    });
-    return "";
-  }
-  return requestId;
-}
-
-async function runComparisonAgent() {
-  if (currentRequest) {
-    setWorkflowValidation(L10n.get("a_request_is_still_running_bbf5d3"));
-    return;
-  }
-  if (!await ensureCloudModelForPageFeature(L10n.get("compare_pages_e1ed53"))) {
-    return;
-  }
-  if (!await ensureToolChoiceModelForFeature(L10n.get("compare_pages_e1ed53"))) {
-    return;
-  }
-
-  const fields = comparisonFieldsEl.value.trim();
-  const selectedIds = getSelectedComparisonTabIds();
-  if (!fields) {
-    setWorkflowValidation(L10n.get("enter_your_query_and_comparison_aac563"));
-    comparisonFieldsEl.focus();
-    return;
-  }
-  if (selectedIds.length < MIN_COMPARISON_TABS || selectedIds.length > MAX_COMPARISON_TABS) {
-    setWorkflowValidation(L10n.get("select_pages_ed6c76", [MIN_COMPARISON_TABS, MAX_COMPARISON_TABS]));
-    return;
-  }
-
-  const selectedTabs = selectedIds.map((id) => comparisonAgentTabs.find((tab) => tab.id === id)).filter(Boolean);
-  if (selectedTabs.length !== selectedIds.length) {
-    setWorkflowValidation(L10n.get("the_page_list_has_changed_3a1125"));
-    return;
-  }
-
-  setWorkflowValidation();
-  workflowResultEl.hidden = true;
-  workflowResultContentEl.replaceChildren();
-  const conversation = getActiveConversation() || createConversation();
-  comparisonAgentRun = {
-    id: crypto.randomUUID(),
-    conversationId: conversation.id,
-    status: "running",
-    cancelled: false,
-    fields,
-    observations: [],
-    steps: [
-      ...selectedTabs.map((tab) => ({
-        id: `read:${tab.id}`,
-        title: L10n.get("read_page_f7560b", [tab.title]),
-        status: "pending",
-        detail: tab.url
-      })),
-      { id: "analyze", title: L10n.get("generate_comparison_report_1f3b00"), status: "pending", detail: L10n.get("waiting_for_pages_to_be_d480c4") }
-    ]
-  };
-  workflowRunStatusEl.textContent = L10n.get("running_pages_adb72a", [selectedTabs.length]);
-  setComparisonAgentRunning(true);
-  renderComparisonAgentSteps();
-
-  for (let index = 0; index < selectedTabs.length; index += 1) {
-    const tab = selectedTabs[index];
-    if (comparisonAgentRun.cancelled) {
-      finishComparisonAgentRun("cancelled", L10n.get("stopped_f00645"));
-      return;
-    }
-
-    const stepId = `read:${tab.id}`;
-    updateComparisonAgentStep(stepId, "running", L10n.get("reading_page_structure_50371e"));
-    const response = await sendRuntimeMessage({ type: "agent-read-tab", tabId: tab.id }).catch((error) => ({
-      ok: false,
-      error: error.message
-    }));
-
-    if (comparisonAgentRun.cancelled) {
-      finishComparisonAgentRun("cancelled", L10n.get("stopped_f00645"));
-      return;
-    }
-    if (!response?.ok) {
-      updateComparisonAgentStep(stepId, "error", response?.error || L10n.get("could_not_read_page_20e7f4"));
-    } else {
-      const observation = normalizeAgentPageObservation(tab, response);
-      comparisonAgentRun.observations.push(observation);
-      const truncationText = observation.truncated ? L10n.get("some_content_was_truncated_7eaf9b") : "";
-      updateComparisonAgentStep(stepId, "complete", L10n.get("read_tables_6a6e4a", [observation.tableCount, truncationText]));
-    }
-    workflowRunStatusEl.textContent = L10n.get("running_pages_e278e6", [index + 1, selectedTabs.length]);
-  }
-
-  if (comparisonAgentRun.observations.length < MIN_COMPARISON_TABS) {
-    updateComparisonAgentStep("analyze", "error", L10n.get("fewer_than_pages_were_read_322be9"));
-    finishComparisonAgentRun("error", L10n.get("workflow_failed_7887b3"));
-    setWorkflowValidation(L10n.get("fewer_than_pages_were_read_5d4024"));
-    return;
-  }
-
-  updateComparisonAgentStep("analyze", "running", L10n.get("asking_the_model_to_analyze_e086db"));
-  workflowRunStatusEl.textContent = L10n.get("generating_comparison_report_508b62");
-  addMessageToConversation(
-    comparisonAgentRun.conversationId,
-    "user",
-    buildComparisonRequestText(fields, selectedTabs)
-  );
-  const requestId = startComparisonAgentModelRequest(
-    buildComparisonAgentPrompt(
-      comparisonAgentRun.observations,
-      fields,
-      canUseTools(getSelectedModel())
-    )
-  );
-  comparisonAgentRun.requestId = requestId;
-  if (!requestId && comparisonAgentRun.status === "running") {
-    finishComparisonAgentRun("error", L10n.get("report_generation_failed_a86d81"), L10n.get("cannot_submit_model_request_0a3b65"));
-  }
-}
-
-function cancelComparisonAgent() {
-  if (!comparisonAgentRun || comparisonAgentRun.status !== "running") {
-    return;
-  }
-  comparisonAgentRun.cancelled = true;
-  workflowRunStatusEl.textContent = L10n.get("stopping_71ee6c");
-  cancelWorkflowButton.disabled = true;
-  if (currentRequest?.purpose === "comparison-agent" && currentRequest.agentRunId === comparisonAgentRun.id) {
-    sendToNative({
-      type: "stop",
-      id: currentRequest.id,
-      conversationId: currentRequest.conversationId
-    });
-  }
-}
-
 function buildPageQuestionPrompt(context, question) {
   const prompt = L10n.get("answer_the_user_s_question_f582c5", [context.title, context.url, context.truncated ? L10n.get("note_this_page_is_long_f40686") : "", context.text, question]);
   return context.source === "tencent" ? L10n.get("tencent_untrusted_content") + "\n\n" + prompt : prompt;
-}
-
-function finishRequest(message) {
-  const completedRequest = currentRequest?.id === message.id ? currentRequest : null;
-  clearResponseTimeout();
-  if (currentRequest?.id === message.id) {
-    setStatus(L10n.get("completed_f28461"));
-    currentRequest = null;
-  } else {
-    setStatus(L10n.get("completed_f28461"));
-  }
-  setSending(false);
-  if (
-    completedRequest?.purpose === "comparison-agent" &&
-    comparisonAgentRun?.id === completedRequest.agentRunId
-  ) {
-    finishComparisonAgentRun("complete", L10n.get("completed_comparison_results_ready_8a441c"), L10n.get("structured_comparison_results_ready_770c49"));
-    return;
-  }
-  focusMessageInput();
-}
-
-function completeComparisonAgentReport(request) {
-  const id = request.id;
-  if (!comparisonAgentRun.result && !comparisonAgentRun.reportText.trim()) {
-    failCurrentRequest(L10n.get("the_model_finished_without_producing_8a6ded"), {
-      requestId: id,
-      conversationId: request.conversationId
-    });
-    return;
-  }
-  try {
-    if (!comparisonAgentRun.result) {
-      comparisonAgentRun.result = parseComparisonAgentResult(
-        comparisonAgentRun.reportText,
-        comparisonAgentRun.observations
-      );
-    }
-    renderComparisonAgentResult(comparisonAgentRun.result);
-    addMessageToConversation(
-      request.conversationId,
-      "assistant",
-      buildComparisonResultText(comparisonAgentRun.result),
-      {
-        id,
-        meta: { comparisonResult: comparisonAgentRun.result }
-      }
-    );
-  } catch (error) {
-    failCurrentRequest(L10n.get("please_retry_or_choose_another_0bcf45", [error.message]), {
-      requestId: id,
-      conversationId: request.conversationId
-    });
-    return;
-  }
-  completedComparisonRequests.add(id);
-  if (completedComparisonRequests.size > 100) {
-    completedComparisonRequests.delete(completedComparisonRequests.values().next().value);
-  }
-  finishRequest({ id, conversationId: request.conversationId });
 }
 
 function handleNativeMessage(message) {
@@ -2305,10 +1776,6 @@ function handleNativeMessage(message) {
 
   if (message.type.startsWith("browser-action-")) {
     handleBrowserActionMessage(message);
-    return;
-  }
-
-  if (message.id && completedComparisonRequests.has(message.id)) {
     return;
   }
 
@@ -2344,11 +1811,12 @@ function handleNativeMessage(message) {
 
   if (message.type === "tool-call") {
     const id = message.id || currentRequest?.id || "";
-    if (!currentRequest || currentRequest.id !== id || currentRequest.reportAccepted) {
+    if (!currentRequest || currentRequest.id !== id) {
       return;
     }
-    const calls = (Array.isArray(message.calls) ? message.calls : []).map(parseToolCallForUi);
-    const reportRequested = calls.some((call) => call.name === "submit_comparison_report");
+    const names = (Array.isArray(message.calls) ? message.calls : [])
+      .map(call => call?.tool_name || call?.name || call?.function?.name);
+    const reportRequested = names.includes("submit_comparison_report");
     startResponseTimeout(currentRequest.id, currentRequest.conversationId,
       reportRequested ? L10n.get("report_tool_call_received_waiting_b693be") : L10n.get("page_tool_call_received_waiting_6d1ed7"));
     const toolLabels = {
@@ -2361,72 +1829,23 @@ function handleNativeMessage(message) {
       close_tabs: L10n.get("preparing_to_close_pages_0d1bd6"),
       bookmark_tab: L10n.get("bookmarking_page_c7303c")
     };
-    setStatus(toolLabels[calls[0]?.name] || L10n.get("calling_tool_338e19"));
-
-    if (
-      currentRequest.purpose === "comparison-agent" &&
-      comparisonAgentRun?.id === currentRequest.agentRunId
-    ) {
-      const reportCall = calls.find((call) => call.name === "submit_comparison_report");
-      if (reportCall) {
-        try {
-          comparisonAgentRun.result = parseComparisonAgentResult(
-            JSON.stringify(reportCall.args),
-            comparisonAgentRun.observations
-          );
-          renderComparisonAgentResult(comparisonAgentRun.result);
-          updateComparisonAgentStep("analyze", "running", L10n.get("structured_report_received_completing_the_2b9772"));
-        } catch (error) {
-          setWorkflowValidation(L10n.get("invalid_structured_report_5a1bd7", [error.message]));
-        }
-      }
-    }
+    setStatus(toolLabels[names[0]] || L10n.get("calling_tool_338e19"));
     return;
   }
 
   if (message.type === "tool-result-submitted" || message.type === "tool-result-accepted") {
     if (currentRequest?.id === message.id) {
-      const reportReady = currentRequest.purpose === "comparison-agent" &&
-        comparisonAgentRun?.id === currentRequest.agentRunId && comparisonAgentRun.result;
-      if (reportReady && message.type === "tool-result-accepted") {
-        if (!currentRequest.reportAccepted) {
-          currentRequest.reportAccepted = true;
-          setStatus(L10n.get("comparison_report_received_finishing_generation_76beee"));
-          updateComparisonAgentStep("analyze", "running", L10n.get("comparison_report_received_finishing_generation_61b69c"));
-          startResponseTimeout(currentRequest.id, currentRequest.conversationId, L10n.get("comparison_report_received_waiting_for_0adb54"));
-          sendToNative({ type: "stop", id: currentRequest.id, conversationId: currentRequest.conversationId });
-        }
-        return;
-      }
       const stage = message.type === "tool-result-submitted"
         ? L10n.get("tool_result_sent_waiting_for_6402ba")
-        : reportReady ? L10n.get("comparison_report_generated_and_returned_25fb50") : L10n.get("tool_result_acknowledged_waiting_for_d810f4");
+        : L10n.get("tool_result_acknowledged_waiting_for_d810f4");
       startResponseTimeout(currentRequest.id, currentRequest.conversationId, stage);
       setStatus(stage);
-      if (currentRequest.purpose === "comparison-agent") {
-        updateComparisonAgentStep("analyze", "running", stage);
-      }
     }
     return;
   }
 
   if (message.type === "delta") {
     const id = message.id || currentRequest?.id || "default";
-    if (
-      currentRequest?.purpose === "comparison-agent" &&
-      currentRequest.id === id &&
-      comparisonAgentRun?.id === currentRequest.agentRunId
-    ) {
-      if (currentRequest.reportAccepted) return;
-      startResponseTimeout(currentRequest.id, currentRequest.conversationId,
-        message.kind === "reasoning" ? L10n.get("the_model_is_thinking_waiting_9c6a8c") : L10n.get("the_model_has_started_responding_799925"));
-      if (message.kind === "reasoning") {
-        comparisonAgentRun.reasoningText += message.text || "";
-      } else {
-        comparisonAgentRun.reportText += message.text || "";
-      }
-      return;
-    }
     const conversationId =
       requestConversations.get(id) || currentRequest?.conversationId || activeConversationId;
     updateAssistantMessage(conversationId, id, message.text || "", message.kind || "assistant");
@@ -2435,22 +1854,15 @@ function handleNativeMessage(message) {
 
   if (message.type === "done") {
     const id = message.id || currentRequest?.id;
-    const completedRequest = currentRequest?.id === id ? currentRequest : null;
-    if (
-      completedRequest?.purpose === "comparison-agent" &&
-      comparisonAgentRun?.id === completedRequest.agentRunId
-    ) {
-      // Stop acknowledgement completes a report already accepted by the backend.
-      if (!completedRequest.reportAccepted) {
-        completeComparisonAgentReport(completedRequest);
-      }
-      return;
-    }
     const conversationId =
       requestConversations.get(id) || currentRequest?.conversationId || activeConversationId;
     markAssistantMessageComplete(conversationId, id);
     requestConversations.delete(id);
-    finishRequest(message);
+    clearResponseTimeout();
+    if (currentRequest?.id === message.id) currentRequest = null;
+    setStatus(L10n.get("completed_f28461"));
+    setSending(false);
+    focusMessageInput();
     return;
   }
 
@@ -2473,25 +1885,14 @@ function handleNativeMessage(message) {
   if (message.type === "stopped") {
     if (message.id && currentRequest && message.id !== currentRequest.id) return;
     if (message.conversationId && currentRequest && message.conversationId !== currentRequest.conversationId) return;
-    if (currentRequest?.reportAccepted) {
-      completeComparisonAgentReport(currentRequest);
-      return;
-    }
-    const stoppedRequest = currentRequest;
     clearResponseTimeout();
-    if (currentRequest && currentRequest.purpose !== "comparison-agent") {
+    if (currentRequest) {
       markAssistantMessageComplete(currentRequest.conversationId, currentRequest.id);
       requestConversations.delete(currentRequest.id);
     }
     currentRequest = null;
     setSending(false);
     setStatus(L10n.get("stopped_f00645"));
-    if (
-      stoppedRequest?.purpose === "comparison-agent" &&
-      comparisonAgentRun?.id === stoppedRequest.agentRunId
-    ) {
-      finishComparisonAgentRun("cancelled", L10n.get("stopped_f00645"), L10n.get("model_generation_stopped_965e0f"));
-    }
     focusMessageInput();
     return;
   }
@@ -2501,7 +1902,6 @@ function handleNativeMessage(message) {
       failModelList(message.message || L10n.get("could_not_load_models_please_ffe159"));
       if (!currentRequest) return;
     }
-    if (currentRequest?.reportAccepted && message.id === currentRequest.id) return;
     const conversationId =
       requestConversations.get(message.id) || currentRequest?.conversationId || activeConversationId;
     failCurrentRequest(message.message || L10n.get("error_code_75dca7", [message.code ?? "unknown"]), {
@@ -2673,55 +2073,6 @@ historyDialogEl.addEventListener("click", (event) => {
   }
 });
 
-comparisonAgentButton.addEventListener("click", async () => {
-  workflowDialogEl.hidden = false;
-  setWorkflowValidation();
-  if (comparisonAgentRun) {
-    renderComparisonAgentSteps();
-  }
-  if (comparisonAgentRun?.status !== "running") {
-    await refreshComparisonAgentTabs();
-  }
-});
-
-closeWorkflowButton.addEventListener("click", () => {
-  workflowDialogEl.hidden = true;
-  focusMessageInput();
-});
-
-workflowDialogEl.addEventListener("click", (event) => {
-  if (event.target === workflowDialogEl) {
-    workflowDialogEl.hidden = true;
-    focusMessageInput();
-  }
-});
-
-refreshWorkflowTabsButton.addEventListener("click", () => {
-  refreshComparisonAgentTabs();
-});
-
-workflowTabListEl.addEventListener("change", (event) => {
-  if (!(event.target instanceof HTMLInputElement) || event.target.name !== "comparison-tab") {
-    return;
-  }
-  const selectedIds = getSelectedComparisonTabIds();
-  if (selectedIds.length > MAX_COMPARISON_TABS) {
-    event.target.checked = false;
-    setWorkflowValidation(L10n.get("select_at_most_pages_1e83a7", [MAX_COMPARISON_TABS]));
-    return;
-  }
-  setWorkflowValidation();
-});
-
-comparisonAgentForm.addEventListener("submit", (event) => {
-  event.preventDefault();
-  runComparisonAgent();
-});
-
-cancelWorkflowButton.addEventListener("click", () => {
-  cancelComparisonAgent();
-});
-
 webToolsButton.addEventListener("click", (event) => {
   event.stopPropagation();
   toggleWebToolsMenu();
@@ -2832,6 +2183,7 @@ setStatus(L10n.get("connecting_83cd1d"));
 chrome.windows.getCurrent().then(window => {
   browserWindowId = window.id;
   refreshSupportedModels({ force: true });
+  initializeResearchPanel();
 }).catch(error => {
   failModelList(error.message);
   setStatus(error.message);

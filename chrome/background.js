@@ -1,6 +1,6 @@
 importScripts(
   "i18n.js", "tencent_docs.js", "browser_tab_tools.js", "model_store.js", "openai_client.js",
-  "cloud_tools.js", "cloud_backend.js"
+  "cloud_tools.js", "cloud_backend.js", "research_task.js"
 );
 
 const browserTabTools = new BrowserTabTools(chrome);
@@ -11,6 +11,10 @@ const cloudBackend = new CloudBackend({
   executeTool: executeGenAiTool,
   begin: (message, port) => browserTabTools.begin(message, port),
   finish: message => browserTabTools.finish(message)
+});
+const webResearchTask = new WebResearchTask({
+  store: modelStore, client: cloudClient, listTabs: queryReadableTabs,
+  readTab: getStructuredContentForTab, keepAlive: keepWorkerAlive
 });
 const CONTEXT_MENU_ITEMS = [
   {
@@ -204,7 +208,7 @@ async function queryReadableTabs(windowId) {
     }));
 }
 
-async function getStructuredContentForTab(tabId, windowId) {
+async function getStructuredContentForTab(tabId, windowId, expectedUrl) {
   if (!Number.isInteger(tabId)) {
     return { ok: false, error: L10n.get("invalid_tab_id_78ffc9") };
   }
@@ -214,10 +218,20 @@ async function getStructuredContentForTab(tabId, windowId) {
     if (tab.windowId !== windowId || !/^https?:\/\//.test(tab.url || "")) {
       return { ok: false, error: L10n.get("this_tab_is_not_a_49d7b6") };
     }
+    if (expectedUrl && (tab.incognito || (tab.pendingUrl || tab.url) !== expectedUrl)) {
+      return { ok: false, error: L10n.get("research_page_changed") };
+    }
 
     const response = await chrome.tabs.sendMessage(tabId, { type: "extract-page-structured-content" }, { frameId: 0 });
     if (!response?.ok) {
       return { ok: false, error: response?.error || L10n.get("cannot_read_this_page_s_381cf3") };
+    }
+    if (expectedUrl) {
+      const current = await chrome.tabs.get(tabId);
+      if (response.url !== expectedUrl || current.incognito || current.windowId !== windowId ||
+          (current.pendingUrl || current.url) !== expectedUrl) {
+        return { ok: false, error: L10n.get("research_page_changed") };
+      }
     }
     return response;
   } catch (error) {
@@ -387,8 +401,9 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
     } else if (Number.isInteger(browserWindowId) && browserWindowId >= 0) {
       if (type === "agent-list-tabs") {
         response = queryReadableTabs(browserWindowId).then(tabs => ({ ok: true, tabs }));
-      } else if (type === "agent-read-tab") {
-        response = getStructuredContentForTab(message.tabId, browserWindowId);
+      } else if (["research-get", "research-start", "research-pause", "research-resume",
+        "research-retry", "research-delete", "research-history", "research-history-delete"].includes(type)) {
+        response = webResearchTask.dispatch(message);
       } else if (type === "get-page-content") {
         response = getActivePageContent(browserWindowId, message.tencentTarget).catch(pageReadFailure);
       } else if (type === "tencent-connect") {

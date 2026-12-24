@@ -249,16 +249,13 @@ textarea {
   font-size: 16px;
 }
 
-.workflow-dialog {
-  position: fixed;
-  inset: 0;
-  z-index: 20;
-  overflow: hidden;
-  background: var(--page);
+.history-content {
+  overflow-y: auto;
 }
 
-.workflow-dialog[hidden] {
-  display: none;
+.history-content h3 {
+  margin: 12px 0 6px;
+  font-size: 13px;
 }
 
 .workflow-panel {
@@ -1475,3 +1472,46 @@ input {
   object-fit: contain;
 }
 #imageAttachmentText { min-width: 0; flex: 1; overflow-wrap: anywhere; }
+
+.research-dialog {
+  position: fixed;
+  inset: 0;
+  box-sizing: border-box;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  border: 0;
+  color: var(--text);
+}
+
+.research-dialog:not([open]),
+.research-dialog [hidden] {
+  display: none;
+}
+
+.research-dialog progress {
+  width: 100%;
+  height: 12px;
+  accent-color: var(--accent-fill);
+}
+
+.research-task-goal {
+  margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.research-model-activity {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.research-actions {
+  flex-wrap: wrap;
+}
+
+.research-dialog .workflow-result-evidence a {
+  color: var(--accent);
+}

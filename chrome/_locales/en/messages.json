@@ -1942,5 +1942,172 @@
         "content": "$1"
       }
     }
+  },
+  "research_title": {
+    "message": "Web research"
+  },
+  "research_goal": {
+    "message": "Research goal"
+  },
+  "research_goal_example": {
+    "message": "Examples: Summarize the key points from these pages, or compare pricing, setup, and privacy."
+  },
+  "research_notice": {
+    "message": "Progress is saved locally. Excerpts from the selected pages are sent to the model selected in the side panel."
+  },
+  "research_start": {
+    "message": "Start research"
+  },
+  "research_pause": {
+    "message": "Pause"
+  },
+  "research_resume": {
+    "message": "Resume task"
+  },
+  "research_retry": {
+    "message": "Retry failed pages"
+  },
+  "research_delete": {
+    "message": "Delete task"
+  },
+  "research_confirm_delete": {
+    "message": "Delete this research task and its saved progress and excerpts? Archived reports stay in History."
+  },
+  "research_export": {
+    "message": "Export report"
+  },
+  "research_report": {
+    "message": "Research report"
+  },
+  "research_progress_count": {
+    "message": "$processed$ of $total$ pages processed",
+    "placeholders": {
+      "processed": {
+        "content": "$1"
+      },
+      "total": {
+        "content": "$2"
+      }
+    }
+  },
+  "research_reading": {
+    "message": "Reading page…"
+  },
+  "research_read_done": {
+    "message": "Excerpt saved"
+  },
+  "research_read_truncated": {
+    "message": "Excerpt saved. Some page content was omitted due to length."
+  },
+  "research_waiting": {
+    "message": "Waiting"
+  },
+  "research_report_done": {
+    "message": "Report ready"
+  },
+  "research_report_failed": {
+    "message": "Report generation failed"
+  },
+  "research_paused": {
+    "message": "Paused"
+  },
+  "research_unavailable": {
+    "message": "Could not access the research task. Try again."
+  },
+  "research_existing": {
+    "message": "Open the existing research task before starting another."
+  },
+  "research_task_changed": {
+    "message": "The task changed. Reopen Web research to see its current status."
+  },
+  "research_goal_required": {
+    "message": "Enter a research goal of up to 500 characters."
+  },
+  "research_select_pages": {
+    "message": "Select 2 to 5 different pages."
+  },
+  "research_page_changed": {
+    "message": "The selected tab moved or its page changed. Return to the original page before retrying."
+  },
+  "research_page_unreadable": {
+    "message": "No readable content was found on this page."
+  },
+  "research_need_readable_pages": {
+    "message": "At least two pages must be readable. Retry the failed pages after checking their tabs."
+  },
+  "research_model_changed": {
+    "message": "The original model or endpoint changed. Restore it to resume, or start a new task."
+  },
+  "research_invalid_report": {
+    "message": "The model did not return a valid report with verifiable excerpts. Resume to try again."
+  },
+  "research_no_evidence": {
+    "message": "No evidence in the excerpt"
+  },
+  "research_privacy": {
+    "message": "Web research saves the goal, selected page titles and URLs, excerpts, progress, and report locally so the task can resume. Generating a report sends the goal, page titles, and excerpts to the selected model. Completed reports, including their citations, also stay in History on this device. Delete the task in Web research and the report in History to remove their local data."
+  },
+  "research_previous_report": {
+    "message": "Previous report"
+  },
+  "research_goal_placeholder": {
+    "message": "What would you like to learn from these pages?"
+  },
+  "research_generating_report": {
+    "message": "Generating research report…"
+  },
+  "research_new_task": {
+    "message": "New research task"
+  },
+  "research_history": {
+    "message": "Research reports"
+  },
+  "research_no_history": {
+    "message": "No research reports yet."
+  },
+  "research_delete_history": {
+    "message": "Remove this report from history?"
+  },
+  "research_model_connecting": {
+    "message": "Connecting to the selected model…"
+  },
+  "research_model_waiting": {
+    "message": "Waiting for the model’s first output"
+  },
+  "research_model_reasoning": {
+    "message": "Receiving model reasoning"
+  },
+  "research_model_output": {
+    "message": "$count$ report characters received",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "research_model_elapsed": {
+    "message": "$count$ s elapsed",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "research_model_silence": {
+    "message": "Last output $count$ s ago",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "research_activity_reconnecting": {
+    "message": "Reconnecting to check model activity…"
+  },
+  "research_report_idle": {
+    "message": "The report timed out while waiting for model output. Resume the task to try again with the saved excerpts."
+  },
+  "research_report_limit": {
+    "message": "Report generation reached its time limit. Resume the task to try again with the saved excerpts."
   }
 }

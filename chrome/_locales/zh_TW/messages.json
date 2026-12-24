@@ -1942,5 +1942,172 @@
         "content": "$1"
       }
     }
+  },
+  "research_title": {
+    "message": "網頁研究"
+  },
+  "research_goal": {
+    "message": "研究目標"
+  },
+  "research_goal_example": {
+    "message": "例如「彙整這些網頁的重點」或「比較價格、部署方式和隱私條款」。"
+  },
+  "research_notice": {
+    "message": "研究進度儲存在本機。所選網頁的摘錄會傳送給側邊欄目前所選的模型。"
+  },
+  "research_start": {
+    "message": "開始研究"
+  },
+  "research_pause": {
+    "message": "暫停"
+  },
+  "research_resume": {
+    "message": "繼續任務"
+  },
+  "research_retry": {
+    "message": "重試失敗網頁"
+  },
+  "research_delete": {
+    "message": "刪除任務"
+  },
+  "research_confirm_delete": {
+    "message": "刪除這項研究及儲存的進度和摘錄？已歸檔的報告可在歷史中查看。"
+  },
+  "research_export": {
+    "message": "匯出報告"
+  },
+  "research_report": {
+    "message": "研究報告"
+  },
+  "research_progress_count": {
+    "message": "已處理 $processed$ / $total$ 個網頁",
+    "placeholders": {
+      "processed": {
+        "content": "$1"
+      },
+      "total": {
+        "content": "$2"
+      }
+    }
+  },
+  "research_reading": {
+    "message": "正在讀取網頁…"
+  },
+  "research_read_done": {
+    "message": "已儲存摘錄"
+  },
+  "research_read_truncated": {
+    "message": "已儲存摘錄。部分網頁內容因長度限制未納入。"
+  },
+  "research_waiting": {
+    "message": "等待處理"
+  },
+  "research_report_done": {
+    "message": "報告已產生"
+  },
+  "research_report_failed": {
+    "message": "報告產生失敗"
+  },
+  "research_paused": {
+    "message": "已暫停"
+  },
+  "research_unavailable": {
+    "message": "無法讀取研究任務，請重試。"
+  },
+  "research_existing": {
+    "message": "已有研究任務，請先檢視目前的任務。"
+  },
+  "research_task_changed": {
+    "message": "任務狀態已變更，請重新開啟網頁研究查看。"
+  },
+  "research_goal_required": {
+    "message": "請輸入不超過 500 字的研究目標。"
+  },
+  "research_select_pages": {
+    "message": "請選擇 2 至 5 個不同的網頁。"
+  },
+  "research_page_changed": {
+    "message": "選取的分頁已移動或網址已變更。請回到原網頁後重試。"
+  },
+  "research_page_unreadable": {
+    "message": "此網頁沒有可讀取的正文。"
+  },
+  "research_need_readable_pages": {
+    "message": "至少需要兩個可讀取的網頁。請檢查失敗的分頁後重試。"
+  },
+  "research_model_changed": {
+    "message": "原模型或端點已變更。請恢復原設定後繼續，或建立新任務。"
+  },
+  "research_invalid_report": {
+    "message": "模型未傳回包含可核實摘錄的有效報告。可繼續任務以重試。"
+  },
+  "research_no_evidence": {
+    "message": "摘錄中未找到依據"
+  },
+  "research_privacy": {
+    "message": "網頁研究的目標、所選網頁的標題和網址、摘錄、進度和報告會儲存在本機，以便恢復任務。產生報告時，目標、網頁標題和摘錄會傳送給你選擇的模型。已完成的報告和引用也會儲存在本機的歷史中。可以在網頁研究和歷史中分別刪除任務與報告。"
+  },
+  "research_previous_report": {
+    "message": "上次產生的報告"
+  },
+  "research_goal_placeholder": {
+    "message": "你想從這些網頁了解什麼？"
+  },
+  "research_generating_report": {
+    "message": "正在產生研究報告…"
+  },
+  "research_new_task": {
+    "message": "建立研究任務"
+  },
+  "research_history": {
+    "message": "研究報告"
+  },
+  "research_no_history": {
+    "message": "尚無研究報告。"
+  },
+  "research_delete_history": {
+    "message": "從歷史中刪除這份報告？"
+  },
+  "research_model_connecting": {
+    "message": "正在連線到所選模型…"
+  },
+  "research_model_waiting": {
+    "message": "等待模型傳回第一段內容"
+  },
+  "research_model_reasoning": {
+    "message": "已收到模型推理輸出"
+  },
+  "research_model_output": {
+    "message": "已收到 $count$ 個報告字元",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "research_model_elapsed": {
+    "message": "已用時 $count$ 秒",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "research_model_silence": {
+    "message": "距上次輸出 $count$ 秒",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "research_activity_reconnecting": {
+    "message": "正在重新連線以查看模型狀態…"
+  },
+  "research_report_idle": {
+    "message": "等待模型輸出逾時。點選「繼續任務」可使用已儲存的網頁摘錄重試。"
+  },
+  "research_report_limit": {
+    "message": "報告產生已達到最長耗時。點選「繼續任務」可使用已儲存的網頁摘錄重試。"
   }
 }
