@@ -15,7 +15,8 @@
     "unlimitedStorage"
   ],
   "optional_permissions": [
-    "bookmarks"
+    "bookmarks",
+    "nativeMessaging"
   ],
   "host_permissions": [
     "http://*/*",

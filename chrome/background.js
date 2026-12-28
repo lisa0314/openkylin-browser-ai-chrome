@@ -1,6 +1,6 @@
 importScripts(
   "i18n.js", "tencent_docs.js", "browser_tab_tools.js", "model_store.js", "openai_client.js",
-  "cloud_tools.js", "cloud_backend.js", "research_task.js"
+  "cloud_tools.js", "cloud_backend.js", "research_task.js", "system_ai_backend.js"
 );
 
 const browserTabTools = new BrowserTabTools(chrome);
@@ -342,10 +342,25 @@ chrome.runtime.onConnect.addListener(port => {
   if (!match || port.sender?.url !== panelUrl || port.sender.id !== chrome.runtime.id) return;
 
   const panel = { windowId: Number(match[1]), ready: false };
+  const systemAi = new SystemAiBackend(port, browserTabTools, executeGenAiTool);
   sidePanelPorts.set(port, panel);
   port.postMessage({ type: "status", text: L10n.get("cloud_ready") });
 
   port.onMessage.addListener(message => {
+    if (message.type === "system-ai-enable") {
+      systemAi.enable();
+      return;
+    }
+    if (message.type === "system-ai-disable") {
+      systemAi.disconnect();
+      return;
+    }
+    if (message.type === "chat" && message.backend === "system-ai") {
+      systemAi.chat({ ...message, browserWindowId: panel.windowId });
+      return;
+    }
+    if (message.type === "stop" && systemAi.stop(message)) return;
+    if (["clear", "delete-conversation"].includes(message.type)) systemAi.clear(message);
     if (message.type === "browser-action-decision") {
       browserTabTools.decide(port, message);
       return;
@@ -367,6 +382,7 @@ chrome.runtime.onConnect.addListener(port => {
 
   port.onDisconnect.addListener(() => {
     sidePanelPorts.delete(port);
+    systemAi.disconnect();
     cloudBackend.disconnect(port);
     browserTabTools.disconnect(port);
   });

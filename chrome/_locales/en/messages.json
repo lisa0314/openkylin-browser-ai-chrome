@@ -2107,6 +2107,63 @@
   "research_report_idle": {
     "message": "The report timed out while waiting for model output. Resume the task to try again with the saved excerpts."
   },
+  "system_ai_label": {
+    "message": "System AI"
+  },
+  "system_ai_models": {
+    "message": "openKylin system models"
+  },
+  "system_ai_connecting": {
+    "message": "Connecting to openKylin System AI…"
+  },
+  "system_ai_unavailable": {
+    "message": "Could not connect to openKylin System AI. Check the Chrome Native Host registration. $detail$",
+    "placeholders": {
+      "detail": {
+        "content": "$1"
+      }
+    }
+  },
+  "system_ai_reload": {
+    "message": "Reload the local extension from chrome://extensions to apply the new permission, then turn System AI on again."
+  },
+  "system_ai_permission_error": {
+    "message": "Could not request the System AI permission. $detail$",
+    "placeholders": {
+      "detail": {
+        "content": "$1"
+      }
+    }
+  },
+  "system_ai_timeout": {
+    "message": "System AI did not return a model list in time."
+  },
+  "system_ai_no_models": {
+    "message": "No system models are available. Check the AI subsystem settings in openKylin."
+  },
+  "system_ai_permission": {
+    "message": "Allow native messaging to enable openKylin System AI."
+  },
+  "system_ai_disconnected": {
+    "message": "The system model is disconnected. Turn System AI on again."
+  },
+  "system_ai_image_unsupported": {
+    "message": "Turn off System AI and select an OpenAI-compatible model to send images."
+  },
+  "system_ai_model_no_tools": {
+    "message": "$model$ (no browser tools)",
+    "placeholders": {
+      "model": {
+        "content": "$1"
+      }
+    }
+  },
+  "system_ai_research": {
+    "message": "Turn off System AI and select an OpenAI-compatible model to start web research."
+  },
+  "system_ai_privacy": {
+    "message": "When you enable System AI and select an openKylin model, the extension sends your text and any included page excerpts or browser tool results through the installed Native Host. The selected system model determines whether the request is processed on this device or by a cloud service. Native messaging permission is requested when you turn on System AI."
+  },
   "research_report_limit": {
     "message": "Report generation reached its time limit. Resume the task to try again with the saved excerpts."
   }

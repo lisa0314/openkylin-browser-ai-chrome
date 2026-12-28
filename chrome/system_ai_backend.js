@@ -1,0 +1,199 @@
+// Adapts the openKylin Native Host to the Chrome sidebar's chat protocol.
+class SystemAiBackend {
+  constructor(panel, tabTools, executeTool) {
+    this.panel = panel;
+    this.tabTools = tabTools;
+    this.executeTool = executeTool;
+    this.models = new Map();
+  }
+
+  enable() {
+    this.disconnect();
+    try {
+      const host = chrome.runtime.connectNative("org.openkylin.browser_ai");
+      this.host = host;
+      host.onMessage.addListener(message => {
+        if (this.host === host) this.receive(message);
+      });
+      host.onDisconnect.addListener(() => {
+        const error = chrome.runtime.lastError;
+        if (this.host !== host) return;
+        this.fail(L10n.get("system_ai_unavailable", [error?.message || ""]));
+      });
+      this.discoveryTimer = setTimeout(() => this.fail(L10n.get("system_ai_timeout")), 10000);
+      host.postMessage({ type: "list-models" });
+    } catch (error) {
+      this.fail(L10n.get("system_ai_unavailable", [error.message]));
+    }
+  }
+
+  receive(message) {
+    if (!message || typeof message.type !== "string") return;
+    if (this.discoveryTimer) {
+      if (message.type === "models") {
+        clearTimeout(this.discoveryTimer);
+        this.discoveryTimer = null;
+        for (const model of Array.isArray(message.models) ? message.models : []) {
+          if (typeof model?.name !== "string" || !model.name.trim() || typeof model.deployType !== "string") continue;
+          const key = `system-ai:${JSON.stringify([model.deployType, model.name])}`;
+          this.models.set(key, model);
+        }
+        if (!this.models.size) return this.fail(L10n.get("system_ai_no_models"));
+        this.panel.postMessage({
+          type: "system-ai-models",
+          models: Array.from(this.models, ([name, model]) => ({
+            name, deployType: model.deployType, displayName: model.displayName || model.name,
+            supportsToolChoice: model.supportsToolChoice === true,
+            supportsThinking: model.supportsThinking, supportsThinkingToggle: model.supportsThinkingToggle
+          }))
+        });
+      } else if (message.type === "error" ||
+        (message.type === "status" && /^(读取模型列表失败|Could not load model list)/.test(message.text || ""))) {
+        this.fail(L10n.get("system_ai_no_models"));
+      }
+      return;
+    }
+
+    const request = this.request;
+    if (!request || message.conversationId !== request.conversationId) return;
+    const terminal = ["done", "error", "stopped"].includes(message.type);
+    // The host's stop acknowledgement identifies the conversation only.
+    if (message.type !== "stopped" && message.id !== request.id) return;
+    if (message.type === "stopped" && !request.stopping) return;
+    if (terminal) {
+      clearTimeout(this.stopTimer);
+      this.tabTools.finish(request);
+      this.request = null;
+    }
+    if (message.type === "tool-call" && !request.stopping && !request.processingTools) {
+      void this.handleToolCalls(request, message.calls);
+    } else if (terminal || (["delta", "tool-result-accepted"].includes(message.type) && !request.stopping)) {
+      this.panel.postMessage({ ...message, id: request.id, backend: "system-ai" });
+    }
+  }
+
+  chat(message) {
+    const model = this.models.get(message.modelName);
+    if (!model || !this.host || this.request || !message.id || !message.conversationId || message.image) {
+      this.panel.postMessage({
+        type: "error", id: message.id, conversationId: message.conversationId, backend: "system-ai",
+        message: L10n.get(this.request ? "cloud_busy" : message.image ? "system_ai_image_unsupported" : "system_ai_disconnected")
+      });
+      return;
+    }
+    const toolsEnabled = model.supportsToolChoice === true && message.toolsEnabled === true;
+    this.request = {
+      id: message.id, conversationId: message.conversationId, stopping: false,
+      toolsEnabled, actionsAllowed: message.browserActionsAllowed === true, seenCalls: new Set(), toolRounds: 0
+    };
+    if (toolsEnabled) this.tabTools.begin(message, this.panel);
+    try {
+      this.host.postMessage({
+        type: "chat", id: message.id, conversationId: message.conversationId, text: message.text,
+        modelName: model.name, deployType: model.deployType, thinkingEnabled: message.thinkingEnabled === true,
+        toolsEnabled, toolChoiceMode: toolsEnabled ? "auto" : "none"
+      });
+    } catch (error) {
+      this.fail(L10n.get("system_ai_unavailable", [error.message]));
+    }
+  }
+
+  parseToolCall(call, request) {
+    const name = call?.function?.name ?? call?.tool_name ?? call?.name;
+    const id = call?.call_id ?? call?.id;
+    const rawArgs = call?.function?.arguments ?? call?.arguments_json ?? call?.arguments ?? {};
+    const args = typeof rawArgs === "string" ? JSON.parse(rawArgs) : rawArgs;
+    const readOnly = ["list_open_tabs", "read_tab"].includes(name);
+    const allowed = readOnly || (request.actionsAllowed && this.tabTools.handles(name));
+    if (typeof id !== "string" || !id || request.seenCalls.has(id) || typeof name !== "string" ||
+      !allowed || !args || typeof args !== "object" || Array.isArray(args)) {
+      throw new Error(L10n.get("cloud_invalid_response"));
+    }
+    request.seenCalls.add(id);
+    return { id, name, args };
+  }
+
+  async handleToolCalls(request, calls) {
+    request.processingTools = true;
+    const active = () => this.request === request && !request.stopping;
+    const { id, conversationId } = request;
+    try {
+      if (!request.toolsEnabled || !Array.isArray(calls) || !calls.length) {
+        throw new Error(L10n.get("cloud_invalid_response"));
+      }
+      if (++request.toolRounds > 12) throw new Error(L10n.get("cloud_tool_limit"));
+      const tools = calls.map(call => this.parseToolCall(call, request));
+      this.panel.postMessage({ type: "tool-call", id, conversationId, backend: "system-ai", calls: tools });
+      const results = [];
+      for (const tool of tools) {
+        if (!active()) return;
+        let result;
+        try {
+          result = await this.executeTool(tool, id);
+        } catch (error) {
+          result = { error: { code: "tool_execution_failed", message: error.message } };
+        }
+        results.push({ id: tool.id, content: JSON.stringify(result) });
+      }
+      if (!active()) return;
+      const toolCalls = tools.map(({ id, name, args }) => ({
+        id, type: "function", function: { name, arguments: JSON.stringify(args) }
+      }));
+      this.send({
+        type: "tool-result", id, conversationId,
+        toolCallsJson: JSON.stringify(toolCalls), resultJson: JSON.stringify(results)
+      });
+      if (active()) this.panel.postMessage({ type: "tool-result-submitted", id, conversationId, backend: "system-ai" });
+    } catch (error) {
+      if (active()) {
+        this.tabTools.finish(request);
+        this.send({ type: "tool-failure", id, conversationId, text: error.message });
+      }
+    } finally {
+      request.processingTools = false;
+    }
+  }
+
+  stop(message) {
+    if (!this.request || this.request.id !== message.id) return false;
+    if (this.request.stopping) return true;
+    this.request.stopping = true;
+    this.tabTools.finish(this.request);
+    this.stopTimer = setTimeout(() => this.fail(L10n.get("system_ai_disconnected")), 5000);
+    this.send({ type: "stop", id: this.request.id, conversationId: this.request.conversationId });
+    return true;
+  }
+
+  clear(message) {
+    if (this.host) this.send({ type: message.type, conversationId: message.conversationId });
+  }
+
+  send(message) {
+    try {
+      this.host.postMessage(message);
+    } catch (error) {
+      this.fail(L10n.get("system_ai_unavailable", [error.message]));
+    }
+  }
+
+  fail(message) {
+    const request = this.request;
+    this.disconnect();
+    if (request) this.panel.postMessage({
+      type: "error", id: request.id, conversationId: request.conversationId, backend: "system-ai", message
+    });
+    this.panel.postMessage({ type: "system-ai-error", message });
+  }
+
+  disconnect() {
+    clearTimeout(this.discoveryTimer);
+    clearTimeout(this.stopTimer);
+    this.discoveryTimer = null;
+    this.models.clear();
+    if (this.request) this.tabTools.finish(this.request);
+    this.request = null;
+    const host = this.host;
+    this.host = null;
+    host?.disconnect();
+  }
+}

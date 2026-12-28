@@ -359,6 +359,7 @@ function initializeResearchPanel() {
       refreshSupportedModels();
       return fail(new Error(L10n.get("cloud_no_model")));
     }
+    if (model.systemAi) return fail(new Error(L10n.get("system_ai_research")));
     const pages = Array.from(tabs.querySelectorAll("input:checked"), input => ({
       id: Number(input.value), url: input.dataset.url
     }));

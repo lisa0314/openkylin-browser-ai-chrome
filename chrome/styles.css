@@ -119,6 +119,49 @@ textarea {
   font-size: 12px;
 }
 
+.system-ai-controls {
+  text-align: right;
+}
+
+.system-ai-controls button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 10px;
+  font-size: 12px;
+}
+
+.system-ai-switch-track {
+  display: flex;
+  align-items: center;
+  width: 24px;
+  height: 14px;
+  padding: 2px;
+  border: 1px solid currentColor;
+  border-radius: 999px;
+}
+
+.system-ai-switch-track::before {
+  content: "";
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.system-ai-controls button[aria-checked="true"] {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.system-ai-controls button[aria-checked="true"] .system-ai-switch-track {
+  justify-content: flex-end;
+}
+
+.system-ai-controls .status {
+  overflow-wrap: anywhere;
+}
+
 .about-dialog {
   position: fixed;
   inset: 0;

@@ -2107,6 +2107,63 @@
   "research_report_idle": {
     "message": "等待模型輸出逾時。點選「繼續任務」可使用已儲存的網頁摘錄重試。"
   },
+  "system_ai_label": {
+    "message": "系統 AI"
+  },
+  "system_ai_models": {
+    "message": "openKylin 系統模型"
+  },
+  "system_ai_connecting": {
+    "message": "正在連線至 openKylin 系統 AI…"
+  },
+  "system_ai_unavailable": {
+    "message": "無法連線至 openKylin 系統 AI，請檢查 Chrome 的 Native Host 註冊。$detail$",
+    "placeholders": {
+      "detail": {
+        "content": "$1"
+      }
+    }
+  },
+  "system_ai_reload": {
+    "message": "請在 chrome://extensions 重新載入本機擴充功能，讓 Chrome 讀取新版權限宣告，再開啟「系統 AI」。"
+  },
+  "system_ai_permission_error": {
+    "message": "無法要求系統 AI 所需的權限。$detail$",
+    "placeholders": {
+      "detail": {
+        "content": "$1"
+      }
+    }
+  },
+  "system_ai_timeout": {
+    "message": "系統 AI 未及時傳回模型清單。"
+  },
+  "system_ai_no_models": {
+    "message": "系統 AI 沒有可用模型，請檢查 openKylin 的 AI 子系統設定。"
+  },
+  "system_ai_permission": {
+    "message": "請允許擴充功能與本機應用程式通訊，以啟用 openKylin 系統 AI。"
+  },
+  "system_ai_disconnected": {
+    "message": "系統模型已中斷連線，請重新開啟系統 AI 開關。"
+  },
+  "system_ai_image_unsupported": {
+    "message": "傳送圖片時，請關閉「系統 AI」並選擇 OpenAI 相容模型。"
+  },
+  "system_ai_model_no_tools": {
+    "message": "$model$（不支援瀏覽器工具）",
+    "placeholders": {
+      "model": {
+        "content": "$1"
+      }
+    }
+  },
+  "system_ai_research": {
+    "message": "請先關閉「系統 AI」並選擇 OpenAI 相容模型，再開始網頁調研。"
+  },
+  "system_ai_privacy": {
+    "message": "開啟系統 AI 並選擇 openKylin 模型後，擴充功能會透過系統已安裝的 Native Host 傳送請求文字及其中的網頁摘錄或瀏覽器工具結果。所選系統模型決定請求在本機處理，還是由雲端服務處理。開啟開關時，擴充功能會請求與本機應用程式通訊的權限。"
+  },
   "research_report_limit": {
     "message": "報告產生已達到最長耗時。點選「繼續任務」可使用已儲存的網頁摘錄重試。"
   }

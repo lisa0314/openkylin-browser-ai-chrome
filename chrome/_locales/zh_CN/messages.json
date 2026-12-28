@@ -2107,6 +2107,63 @@
   "research_report_idle": {
     "message": "等待模型输出超时。点击「继续任务」可使用已保存的网页摘录重试。"
   },
+  "system_ai_label": {
+    "message": "系统 AI"
+  },
+  "system_ai_models": {
+    "message": "openKylin 系统模型"
+  },
+  "system_ai_connecting": {
+    "message": "正在连接 openKylin 系统 AI…"
+  },
+  "system_ai_unavailable": {
+    "message": "无法连接 openKylin 系统 AI，请检查 Chrome 的 Native Host 注册。$detail$",
+    "placeholders": {
+      "detail": {
+        "content": "$1"
+      }
+    }
+  },
+  "system_ai_reload": {
+    "message": "请在 chrome://extensions 重新加载本地扩展，让 Chrome 读取新版权限声明，再打开「系统 AI」。"
+  },
+  "system_ai_permission_error": {
+    "message": "无法请求系统 AI 所需的权限。$detail$",
+    "placeholders": {
+      "detail": {
+        "content": "$1"
+      }
+    }
+  },
+  "system_ai_timeout": {
+    "message": "系统 AI 未及时返回模型列表。"
+  },
+  "system_ai_no_models": {
+    "message": "系统 AI 没有可用模型，请检查 openKylin 的 AI 子系统设置。"
+  },
+  "system_ai_permission": {
+    "message": "请允许扩展与本机应用通信，以启用 openKylin 系统 AI。"
+  },
+  "system_ai_disconnected": {
+    "message": "系统模型已断开，请重新打开系统 AI 开关。"
+  },
+  "system_ai_image_unsupported": {
+    "message": "发送图片时，请关闭「系统 AI」并选择 OpenAI 兼容模型。"
+  },
+  "system_ai_model_no_tools": {
+    "message": "$model$（不支持浏览器工具）",
+    "placeholders": {
+      "model": {
+        "content": "$1"
+      }
+    }
+  },
+  "system_ai_research": {
+    "message": "请先关闭「系统 AI」并选择 OpenAI 兼容模型，再开始网页调研。"
+  },
+  "system_ai_privacy": {
+    "message": "打开系统 AI 并选择 openKylin 模型后，扩展会通过系统已安装的 Native Host 发送请求文本及其中的网页摘录或浏览器工具结果。所选系统模型决定请求在本机处理，还是由云服务处理。打开开关时，扩展会请求与本机应用通信的权限。"
+  },
   "research_report_limit": {
     "message": "报告生成已达到最长用时。点击「继续任务」可使用已保存的网页摘录重试。"
   }

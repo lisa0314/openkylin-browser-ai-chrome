@@ -9,6 +9,13 @@
   <body>
     <main class="app">
       <p id="status" class="status" hidden><span data-i18n="disconnected_3d5257">未连接</span></p>
+      <div id="systemAiControls" class="system-ai-controls" hidden>
+        <button id="systemAiButton" class="secondary" type="button" role="switch" aria-checked="false"
+          data-i18n-title="system_ai_label"><span data-i18n="system_ai_label">系统 AI</span>
+          <span class="system-ai-switch-track" aria-hidden="true"></span>
+        </button>
+        <p id="systemAiStatus" class="status" role="status" hidden></p>
+      </div>
 
       <dialog id="tencentConnectDialog" class="browser-action-dialog" aria-labelledby="tencentConnectTitle">
         <h2 id="tencentConnectTitle" data-i18n="tencent_connection">腾讯文档连接</h2>

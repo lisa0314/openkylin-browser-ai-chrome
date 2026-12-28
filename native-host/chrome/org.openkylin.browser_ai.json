@@ -1,0 +1,9 @@
+{
+  "name": "org.openkylin.browser_ai",
+  "description": "openKylin Browser AI native messaging host",
+  "path": "/usr/lib/kylin-genai-native-host/kylin-genai-native-host",
+  "type": "stdio",
+  "allowed_origins": [
+    "chrome-extension://nklgbnlgcndjldendeeinecldgcbbakp/"
+  ]
+}

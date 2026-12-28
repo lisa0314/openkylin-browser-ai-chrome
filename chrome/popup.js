@@ -62,7 +62,8 @@ const STORAGE_KEYS = {
   conversations: "kylin-genai.conversations.v1",
   activeConversationId: "kylin-genai.activeConversationId.v1",
   modelPreferences: "kylin-genai.modelPreferences.v3",
-  promptSuggestionsDismissed: "kylin-genai.promptSuggestionsDismissed.v1"
+  promptSuggestionsDismissed: "kylin-genai.promptSuggestionsDismissed.v1",
+  systemAiEnabled: "kylin-genai.systemAiEnabled.v1"
 };
 
 let promptSuggestionsDismissed = false;
@@ -115,6 +116,7 @@ const LOCAL_QWEN_MODEL = {
 };
 const DEFAULT_MODEL = LOCAL_QWEN_MODEL;
 const MODEL_GROUPS = [
+  { key: "system", label: L10n.get("system_ai_models") },
   { key: "local", label: L10n.get("local_models_44ac53") },
   { key: "cloud", label: L10n.get("cloud_models_9c1ec7") },
   { key: "custom", label: L10n.get("custom_models_e36bf8") }
@@ -137,12 +139,21 @@ let pendingImageContext = null;
 let contextClearPending = false;
 let imageSelectionVersion = 0;
 const startupConversationIds = new Set();
-let supportedModels = [];
+let configuredModels = [];
+let systemModels = [];
+let systemAiPending = false;
+const systemAiButton = document.getElementById("systemAiButton");
+const systemAiStatus = document.getElementById("systemAiStatus");
+const manifest = chrome.runtime.getManifest();
+const systemAiPermissionDeclared = manifest.optional_permissions?.includes("nativeMessaging") ||
+  manifest.permissions?.includes("nativeMessaging");
 let modelListState = "loading";
 let modelListError = "";
 let modelListTimeoutId = 0;
 let modelPreferences = {
   selectedModelName: DEFAULT_MODEL.name,
+  configuredModelName: DEFAULT_MODEL.name,
+  systemModelName: "",
   thinkingEnabled: false,
   webSearchEnabled: false
 };
@@ -315,11 +326,14 @@ function loadModelPreferences() {
   try {
     const parsed = JSON.parse(localStorage.getItem(STORAGE_KEYS.modelPreferences) || "{}");
     if (parsed && typeof parsed === "object") {
+      const previous = typeof parsed.selectedModelName === "string" ? parsed.selectedModelName : "";
+      const wasSystemModel = previous.startsWith("system-ai:");
+      const configuredModelName = (typeof parsed.configuredModelName === "string" && parsed.configuredModelName) ||
+        (!wasSystemModel && previous) || DEFAULT_MODEL.name;
       modelPreferences = {
-        selectedModelName:
-          typeof parsed.selectedModelName === "string" && parsed.selectedModelName
-            ? parsed.selectedModelName
-            : modelPreferences.selectedModelName,
+        selectedModelName: configuredModelName,
+        configuredModelName,
+        systemModelName: typeof parsed.systemModelName === "string" ? parsed.systemModelName : wasSystemModel ? previous : "",
         thinkingEnabled: Boolean(parsed.thinkingEnabled),
         webSearchEnabled: Boolean(parsed.webSearchEnabled)
       };
@@ -351,6 +365,7 @@ function normalizeModel(model) {
   const name = typeof model.name === "string" ? model.name : "";
   return {
     name,
+    systemAi: model.systemAi === true,
     displayName: typeof model.displayName === "string" && model.displayName ? model.displayName : name,
     deployType: name === LOCAL_QWEN_MODEL.name ? "ondevice" : normalizeDeployType(model.deployType),
     supportsWebSearch: Boolean(model.supportsWebSearch),
@@ -373,11 +388,16 @@ function normalizeModels(models) {
   return normalizedModels;
 }
 
+function getAvailableModels() {
+  return systemModels.length ? systemModels : configuredModels;
+}
+
 function getSelectedModel() {
+  const models = getAvailableModels();
   return (
-    supportedModels.find((model) => model.name === modelPreferences.selectedModelName) ||
-    supportedModels.find((model) => model.name === DEFAULT_MODEL.name) ||
-    supportedModels[0]
+    models.find((model) => model.name === modelPreferences.selectedModelName) ||
+    models.find((model) => model.name === DEFAULT_MODEL.name) ||
+    models[0]
   );
 }
 
@@ -391,8 +411,8 @@ function isLocalModel(model) {
 
 function getFirstCloudModel() {
   return (
-    supportedModels.find((model) => model.deployType === "public") ||
-    supportedModels.find((model) => model.deployType === "private") ||
+    configuredModels.find((model) => model.deployType === "public") ||
+    configuredModels.find((model) => model.deployType === "private") ||
     null
   );
 }
@@ -402,6 +422,7 @@ function canUseTools(model) {
 }
 
 function getModelGroupKey(model) {
+  if (model.systemAi) return "system";
   if (isLocalModel(model)) {
     return "local";
   }
@@ -413,7 +434,7 @@ function getModelGroupKey(model) {
 
 function getGroupedModels() {
   const groups = new Map(MODEL_GROUPS.map((group) => [group.key, []]));
-  for (const model of supportedModels) {
+  for (const model of getAvailableModels()) {
     groups.get(getModelGroupKey(model))?.push(model);
   }
   return MODEL_GROUPS.map((group) => ({
@@ -429,7 +450,8 @@ function isPageModeActive() {
 
 async function ensureCloudModelForPageFeature(actionLabel) {
   if (!ensureModelAvailable()) return false;
-  if (!isLocalModel(getSelectedModel())) {
+  const currentModel = getSelectedModel();
+  if (currentModel.systemAi || !isLocalModel(currentModel)) {
     return true;
   }
   const cloudModel = getFirstCloudModel();
@@ -468,6 +490,8 @@ function normalizeModelPreferencesForSelection() {
   }
 
   modelPreferences.selectedModelName = model.name;
+  if (model.systemAi) modelPreferences.systemModelName = model.name;
+  else modelPreferences.configuredModelName = model.name;
   if (!model.supportsThinking) {
     modelPreferences.thinkingEnabled = false;
   } else if (!model.supportsThinkingToggle) {
@@ -479,7 +503,8 @@ function normalizeModelPreferencesForSelection() {
 }
 
 function renderModelControls() {
-  if (isPageModeActive() && isLocalModel(getSelectedModel())) {
+  const currentModel = getSelectedModel();
+  if (isPageModeActive() && !currentModel?.systemAi && isLocalModel(currentModel)) {
     const cloudModel = getFirstCloudModel();
     if (cloudModel) {
       modelPreferences.selectedModelName = cloudModel.name;
@@ -490,7 +515,7 @@ function renderModelControls() {
   normalizeModelPreferencesForSelection();
   modelSelectEl.textContent = "";
   const pageMode = isPageModeActive();
-  if (supportedModels.length === 0) {
+  if (getAvailableModels().length === 0) {
     const option = document.createElement("option");
     option.value = "";
     option.textContent = modelListState === "loading" ? L10n.get("loading_system_models_57f135")
@@ -504,9 +529,11 @@ function renderModelControls() {
     for (const model of group.models) {
       const option = document.createElement("option");
       option.value = model.name;
-      if (pageMode && isLocalModel(model)) {
+      if (pageMode && !model.systemAi && isLocalModel(model)) {
         option.disabled = true;
         option.textContent = L10n.get("page_chat_unavailable_89bde1", [model.displayName || model.name]);
+      } else if (model.systemAi && !model.supportsToolChoice) {
+        option.textContent = L10n.get("system_ai_model_no_tools", [model.displayName]);
       } else {
         option.textContent = model.displayName || model.name;
       }
@@ -514,14 +541,14 @@ function renderModelControls() {
     }
     modelSelectEl.appendChild(optgroup);
   }
-  modelSelectEl.value = supportedModels.length ? modelPreferences.selectedModelName : "";
-
   const selectedModel = getSelectedModel();
-  modelSelectEl.disabled = Boolean(currentRequest) || !selectedModel;
-  sendButton.disabled = Boolean(currentRequest) || !selectedModel;
-  modelListNoticeEl.hidden = modelListState === "ready" || (modelListState === "loading" && supportedModels.length > 0);
+  modelSelectEl.value = selectedModel?.name || "";
+  modelSelectEl.disabled = Boolean(currentRequest) || systemAiPending || !selectedModel;
+  sendButton.disabled = modelSelectEl.disabled;
+  modelListNoticeEl.hidden = systemAiPending || systemModels.length > 0 ||
+    modelListState === "ready" || (modelListState === "loading" && configuredModels.length > 0);
   modelListNoticeTextEl.textContent = modelListState === "loading" ? L10n.get("loading_models_from_the_ai_14e7d3")
-    : modelListState === "error" ? (supportedModels.length ? L10n.get("refresh_failed_showing_the_last_e9e0eb") : modelListError)
+    : modelListState === "error" ? (configuredModels.length ? L10n.get("refresh_failed_showing_the_last_e9e0eb") : modelListError)
     : L10n.get("no_models_found_check_ai_280008");
   retryModelListButton.hidden = modelListState === "loading";
   retryModelListButton.disabled = Boolean(currentRequest);
@@ -537,6 +564,7 @@ function failModelList(message) {
 }
 
 function ensureModelAvailable() {
+  if (systemAiPending) return false;
   if (getSelectedModel()) return true;
   renderModelControls();
   refreshSupportedModels();
@@ -556,9 +584,47 @@ function setSupportedModels(models) {
   }
   clearTimeout(modelListTimeoutId);
   modelListTimeoutId = 0;
-  supportedModels = normalizeModels(validModels);
-  modelListState = supportedModels.length ? "ready" : "empty";
+  configuredModels = normalizeModels(validModels);
+  modelListState = configuredModels.length ? "ready" : "empty";
   modelListError = "";
+  renderModelControls();
+}
+
+function renderSystemAiState(message = "") {
+  systemAiButton.disabled = systemAiPending || Boolean(currentRequest);
+  systemAiButton.setAttribute("aria-checked", String(systemModels.length > 0));
+  systemAiStatus.textContent = message;
+  systemAiStatus.hidden = !message;
+}
+
+function clearSystemAi(message) {
+  const wasEnabled = systemModels.length > 0;
+  systemModels = [];
+  systemAiPending = false;
+  if (wasEnabled) {
+    modelPreferences.selectedModelName = modelPreferences.configuredModelName;
+    resetFeaturePreferencesForModel(getSelectedModel());
+  }
+  localStorage.removeItem(STORAGE_KEYS.systemAiEnabled);
+  renderSystemAiState(message);
+  renderModelControls();
+}
+
+function connectSystemAi() {
+  if (!systemAiPermissionDeclared) return clearSystemAi(L10n.get("system_ai_reload"));
+  systemAiPending = true;
+  renderSystemAiState(L10n.get("system_ai_connecting"));
+  renderModelControls();
+  if (!sendToNative({ type: "system-ai-enable" })) clearSystemAi(lastNativeSendError);
+}
+
+function setSystemModels(models) {
+  systemModels = normalizeModels(models.map(model => ({ ...model, systemAi: true })));
+  systemAiPending = false;
+  modelPreferences.selectedModelName = modelPreferences.systemModelName;
+  resetFeaturePreferencesForModel(getSelectedModel());
+  localStorage.setItem(STORAGE_KEYS.systemAiEnabled, "true");
+  renderSystemAiState();
   renderModelControls();
 }
 
@@ -567,6 +633,7 @@ function getModelRequestOptions() {
   if (!model) throw new Error(L10n.get("no_models_loaded_yet_retry_eef5f6"));
   return {
     modelName: model.name,
+    ...(model.systemAi ? { backend: "system-ai" } : {}),
     deployType: model.deployType,
     thinkingEnabled: Boolean(model?.supportsThinking && modelPreferences.thinkingEnabled),
     webSearchEnabled: Boolean(model?.supportsWebSearch && modelPreferences.webSearchEnabled),
@@ -1406,6 +1473,7 @@ function setSending(isSending) {
   chatPageButton.disabled = isSending;
   modelSelectEl.disabled = isSending || !getSelectedModel();
   retryModelListButton.disabled = isSending;
+  systemAiButton.disabled = isSending || systemAiPending;
   imageUploadButton.disabled = isSending;
   clearPageContextButton.disabled = isSending;
   clearPageContextActionButton.disabled = isSending;
@@ -1453,6 +1521,9 @@ function connectBackground() {
     const error = chrome.runtime.lastError;
     if (backgroundPort !== port) return;
     backgroundPort = null;
+    if (systemAiPending || systemModels.length) {
+      clearSystemAi(L10n.get("system_ai_unavailable", [error?.message || ""]));
+    }
     // Chrome can suspend the worker while the sidebar is idle.
     if (!currentRequest && !modelListTimeoutId) return;
     const message = error ? L10n.get("disconnected_013e12", [error.message]) : L10n.get("disconnected_2ab7d8");
@@ -1489,6 +1560,10 @@ function refreshSupportedModels(options = {}) {
 
 function startChat(text, options = {}) {
   if (!ensureModelAvailable()) return "";
+  if (options.image && getSelectedModel().systemAi) {
+    void SidebarDialogs.alert(L10n.get("system_ai_image_unsupported"));
+    return "";
+  }
   const conversation = options.conversation || getActiveConversation() || createConversation();
   const messageText = text.trim();
   const nativeText = (options.nativeText || messageText).trim();
@@ -1768,6 +1843,9 @@ function handleNativeMessage(message) {
   if (!message || typeof message.type !== "string") {
     return;
   }
+  if (message.backend === "system-ai" && currentRequest?.id !== message.id) return;
+  if (message.type === "system-ai-models") return setSystemModels(message.models);
+  if (message.type === "system-ai-error") return clearSystemAi(message.message);
 
   if (["error", "status"].includes(message.type)) {
     message = { ...message, message: L10n.nativeMessage(message.message),
@@ -1990,6 +2068,31 @@ inputEl.addEventListener("keydown", (event) => {
 
 retryModelListButton.addEventListener("click", () => refreshSupportedModels({ force: true }));
 
+systemAiButton.addEventListener("click", async () => {
+  if (systemAiPending || currentRequest) return;
+  if (!systemAiPermissionDeclared) return clearSystemAi(L10n.get("system_ai_reload"));
+  if (systemModels.length) {
+    sendToNative({ type: "system-ai-disable" });
+    clearSystemAi();
+    return;
+  }
+  systemAiPending = true;
+  renderSystemAiState();
+  renderModelControls();
+  try {
+    if (await chrome.permissions.request({ permissions: ["nativeMessaging"] })) {
+      connectSystemAi();
+    } else {
+      clearSystemAi(L10n.get("system_ai_permission"));
+    }
+  } catch (error) {
+    const message = error.message.startsWith("Only permissions specified in the manifest")
+      ? L10n.get("system_ai_reload")
+      : L10n.get("system_ai_permission_error", [error.message]);
+    clearSystemAi(message);
+  }
+});
+
 modelSelectEl.addEventListener("change", () => {
   modelPreferences.selectedModelName = modelSelectEl.value;
   resetFeaturePreferencesForModel(getSelectedModel());
@@ -2184,6 +2287,13 @@ chrome.windows.getCurrent().then(window => {
   browserWindowId = window.id;
   refreshSupportedModels({ force: true });
   initializeResearchPanel();
+  chrome.runtime.getPlatformInfo().then(({ os }) => {
+    if (os !== "linux") return;
+    document.getElementById("systemAiControls").hidden = false;
+    if (localStorage.getItem(STORAGE_KEYS.systemAiEnabled) === "true") {
+      connectSystemAi();
+    }
+  }).catch(error => clearSystemAi(L10n.get("system_ai_unavailable", [error.message])));
 }).catch(error => {
   failModelList(error.message);
   setStatus(error.message);
