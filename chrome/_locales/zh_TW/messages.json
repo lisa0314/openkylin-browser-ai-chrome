@@ -1690,11 +1690,26 @@
   "cloud_tool_fallback": {
     "message": "此接口不支持工具调用，本轮改为普通对话。"
   },
-  "cloud_about": {
-    "message": "通过用户配置的 OpenAI 兼容云端接口提供对话、网页分析、图片问答和浏览器工具功能。"
+  "about_chrome_intro": {
+    "message": "小 K 網頁助手支援對話、網頁摘要和網頁問答，需要 Chrome 116 或更新版本。"
   },
-  "cloud_requirements": {
-    "message": "需要 Chrome 116 或更新版本以及可用的模型接口。点击“模型设置”填写请求地址、API Key 和模型名称；无需安装本地宿主或系统 AI 子系统。"
+  "about_custom_models_title": {
+    "message": "OpenAI 相容介面（預設）"
+  },
+  "about_custom_models": {
+    "message": "在「模型設定」中填寫介面網址、API Key 和模型名稱。網頁調研和圖片問答使用此模式，圖片問答需要模型支援圖片輸入。"
+  },
+  "about_system_ai_title": {
+    "message": "openKylin AI 子系統（選用）"
+  },
+  "about_system_ai": {
+    "message": "在 openKylin 3.0 上設定好系統模型後，開啟側欄右上角的設定選單，啟用「切換到 openKylin AI 子系統」並授權，再從下拉清單選擇系統模型。此模式支援文字對話和網頁問答，瀏覽器工具取決於所選模型。關閉該選項即可切回自訂介面。"
+  },
+  "about_system_ai_requirements": {
+    "message": "系統安裝 kylin-genai-native-host 1.0.0-ok1.8 或更新版本後，會自動提供 Chrome 所需的連線設定。如果系統模型無法連線，請檢查系統中的宿主套件版本。"
+  },
+  "about_model_privacy": {
+    "message": "自訂介面模式將請求傳送到你設定的服務。系統 AI 透過本機宿主轉送請求，所選系統模型決定請求會在本機處理或傳送到雲端服務。"
   },
   "cloud_privacy_transport": {
     "message": "遠端介面使用 HTTPS，本機回送位址可使用 HTTP。填寫 API Key 後，擴充套件會將其作為 Bearer 憑證傳送給設定的模型服務。擴充套件不在隱私視窗中執行。"
@@ -2107,17 +2122,26 @@
   "research_report_idle": {
     "message": "等待模型輸出逾時。點選「繼續任務」可使用已儲存的網頁摘錄重試。"
   },
-  "system_ai_label": {
-    "message": "系統 AI"
+  "sidebar_options": {
+    "message": "側欄設定"
+  },
+  "sidebar_system_ai": {
+    "message": "切換到 openKylin AI 子系統"
+  },
+  "sidebar_system_ai_help": {
+    "message": "這項選用功能僅適用於 openKylin 3.0 系統，依賴 openKylin 3.0 中的 AI 子系統。Chrome 所需的連線設定由 kylin-genai-native-host 1.0.0-ok1.8 或更新版本提供。"
+  },
+  "sidebar_system_ai_optional": {
+    "message": "（選用）"
   },
   "system_ai_models": {
     "message": "openKylin 系統模型"
   },
   "system_ai_connecting": {
-    "message": "正在連線至 openKylin 系統 AI…"
+    "message": "正在連線至 openKylin 系統模型…"
   },
   "system_ai_unavailable": {
-    "message": "無法連線至 openKylin 系統 AI，請檢查 Chrome 的 Native Host 註冊。$detail$",
+    "message": "無法連線至 openKylin 系統模型，請檢查系統宿主套件。$detail$",
     "placeholders": {
       "detail": {
         "content": "$1"
@@ -2125,7 +2149,7 @@
     }
   },
   "system_ai_reload": {
-    "message": "請在 chrome://extensions 重新載入本機擴充功能，讓 Chrome 讀取新版權限宣告，再開啟「系統 AI」。"
+    "message": "請在 chrome://extensions 重新載入本機擴充功能，讓 Chrome 讀取新版權限宣告，再從側欄設定中啟用 openKylin AI 子系統。"
   },
   "system_ai_permission_error": {
     "message": "無法要求系統 AI 所需的權限。$detail$",
@@ -2145,10 +2169,13 @@
     "message": "請允許擴充功能與本機應用程式通訊，以啟用 openKylin 系統 AI。"
   },
   "system_ai_disconnected": {
-    "message": "系統模型已中斷連線，請重新開啟系統 AI 開關。"
+    "message": "系統模型已中斷連線，請從側欄設定中重新啟用 openKylin AI 子系統。"
+  },
+  "system_ai_cloud_only": {
+    "message": "在側欄設定中關閉 openKylin AI 子系統後可用。"
   },
   "system_ai_image_unsupported": {
-    "message": "傳送圖片時，請關閉「系統 AI」並選擇 OpenAI 相容模型。"
+    "message": "傳送圖片時，請在側欄設定中關閉 openKylin AI 子系統，並選擇支援圖片的模型。"
   },
   "system_ai_model_no_tools": {
     "message": "$model$（不支援瀏覽器工具）",
@@ -2159,10 +2186,10 @@
     }
   },
   "system_ai_research": {
-    "message": "請先關閉「系統 AI」並選擇 OpenAI 相容模型，再開始網頁調研。"
+    "message": "開始網頁調研前，請在側欄設定中關閉 openKylin AI 子系統。"
   },
   "system_ai_privacy": {
-    "message": "開啟系統 AI 並選擇 openKylin 模型後，擴充功能會透過系統已安裝的 Native Host 傳送請求文字及其中的網頁摘錄或瀏覽器工具結果。所選系統模型決定請求在本機處理，還是由雲端服務處理。開啟開關時，擴充功能會請求與本機應用程式通訊的權限。"
+    "message": "選擇 openKylin 系統模型後，擴充功能會透過系統已安裝的 Native Host 傳送請求文字及其中的網頁摘錄或瀏覽器工具結果。所選模型決定請求會在本機處理或交由雲端服務處理。切換至此模型來源時，擴充功能會請求與本機應用程式通訊的權限。"
   },
   "research_report_limit": {
     "message": "報告產生已達到最長耗時。點選「繼續任務」可使用已儲存的網頁摘錄重試。"

@@ -101,13 +101,13 @@
   }
 
   async function open() {
+    if (byId("modelSettingsButton").disabled) return;
     if (byId("aboutDialog").open) byId("aboutDialog").close();
     if (!dialog.open) dialog.showModal();
     showStatus(status, "");
     try { await refresh(); } catch (error) { showStatus(status, error.message, true); }
   }
 
-  byId("modelSettingsButton").addEventListener("click", open);
   byId("closeModelSettings").addEventListener("click", () => dialog.close());
   byId("addModelButton").addEventListener("click", () => edit());
   byId("cancelModelEdit").addEventListener("click", () => editor.close());

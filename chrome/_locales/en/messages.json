@@ -1690,11 +1690,26 @@
   "cloud_tool_fallback": {
     "message": "This endpoint does not support tools. Continuing this turn as a regular chat."
   },
-  "cloud_about": {
-    "message": "Chat, analyze pages, ask questions about images and use browser tools through your configured OpenAI-compatible endpoint."
+  "about_chrome_intro": {
+    "message": "Xiao K helps you chat, summarize web pages, and ask questions about their content. It requires Chrome 116 or later."
   },
-  "cloud_requirements": {
-    "message": "Requires Chrome 116 or newer and an available model endpoint. Open Model settings to enter the URL, API key and model name. No native host or system AI subsystem is required."
+  "about_custom_models_title": {
+    "message": "OpenAI-compatible API (default)"
+  },
+  "about_custom_models": {
+    "message": "In Model Settings, enter your endpoint, API key, and model name. Web research and image questions use this mode. Image questions require a model that accepts images."
+  },
+  "about_system_ai_title": {
+    "message": "openKylin AI subsystem (optional)"
+  },
+  "about_system_ai": {
+    "message": "On openKylin 3.0, configure a system model and open the settings menu at the top right of the sidebar. Turn on “Switch to the openKylin AI subsystem,” grant permission, and select a system model from the dropdown. This mode supports text chat and page questions. Browser tools depend on the selected model. Turn off the setting to return to your custom models."
+  },
+  "about_system_ai_requirements": {
+    "message": "openKylin’s kylin-genai-native-host package version 1.0.0-ok1.8 and later sets up Chrome integration automatically. If the system models are unavailable, check the package version."
+  },
+  "about_model_privacy": {
+    "message": "Custom API requests go to the provider you configured. System AI sends requests through the native host. Depending on the system model you select, it may process the request on your device or send it to a cloud service."
   },
   "cloud_privacy_transport": {
     "message": "Model requests use HTTPS for remote endpoints. HTTP is accepted for loopback endpoints on this device. The API key is sent to the configured service as a Bearer credential when provided. This extension is unavailable in private windows."
@@ -2107,17 +2122,26 @@
   "research_report_idle": {
     "message": "The report timed out while waiting for model output. Resume the task to try again with the saved excerpts."
   },
-  "system_ai_label": {
-    "message": "System AI"
+  "sidebar_options": {
+    "message": "Sidebar settings"
+  },
+  "sidebar_system_ai": {
+    "message": "Switch to the openKylin AI subsystem"
+  },
+  "sidebar_system_ai_help": {
+    "message": "This optional feature is available only on openKylin 3.0 and requires its AI subsystem. The kylin-genai-native-host package version 1.0.0-ok1.8 or later provides the configuration Chrome needs to connect."
+  },
+  "sidebar_system_ai_optional": {
+    "message": "(optional)"
   },
   "system_ai_models": {
     "message": "openKylin system models"
   },
   "system_ai_connecting": {
-    "message": "Connecting to openKylin System AI…"
+    "message": "Connecting to openKylin system models…"
   },
   "system_ai_unavailable": {
-    "message": "Could not connect to openKylin System AI. Check the Chrome Native Host registration. $detail$",
+    "message": "Could not connect to openKylin system models. Check the system Native Host package. $detail$",
     "placeholders": {
       "detail": {
         "content": "$1"
@@ -2125,7 +2149,7 @@
     }
   },
   "system_ai_reload": {
-    "message": "Reload the local extension from chrome://extensions to apply the new permission, then turn System AI on again."
+    "message": "Reload the local extension from chrome://extensions to apply the new permission, then enable the openKylin AI subsystem in the sidebar settings again."
   },
   "system_ai_permission_error": {
     "message": "Could not request the System AI permission. $detail$",
@@ -2145,10 +2169,13 @@
     "message": "Allow native messaging to enable openKylin System AI."
   },
   "system_ai_disconnected": {
-    "message": "The system model is disconnected. Turn System AI on again."
+    "message": "The system model is disconnected. Enable the openKylin AI subsystem in the sidebar settings again."
+  },
+  "system_ai_cloud_only": {
+    "message": "Turn off the openKylin AI subsystem in the sidebar settings to use this feature."
   },
   "system_ai_image_unsupported": {
-    "message": "Turn off System AI and select an OpenAI-compatible model to send images."
+    "message": "To send images, turn off the openKylin AI subsystem in the sidebar settings and select a model that accepts images."
   },
   "system_ai_model_no_tools": {
     "message": "$model$ (no browser tools)",
@@ -2159,10 +2186,10 @@
     }
   },
   "system_ai_research": {
-    "message": "Turn off System AI and select an OpenAI-compatible model to start web research."
+    "message": "To start web research, turn off the openKylin AI subsystem in the sidebar settings."
   },
   "system_ai_privacy": {
-    "message": "When you enable System AI and select an openKylin model, the extension sends your text and any included page excerpts or browser tool results through the installed Native Host. The selected system model determines whether the request is processed on this device or by a cloud service. Native messaging permission is requested when you turn on System AI."
+    "message": "When you select an openKylin system model, the extension sends request text and any included page excerpts or browser tool results through the installed Native Host. The selected model determines whether the request is processed on this device or by a cloud service. The extension requests permission to communicate with the host when you choose this model source."
   },
   "research_report_limit": {
     "message": "Report generation reached its time limit. Resume the task to try again with the saved excerpts."

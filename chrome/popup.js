@@ -16,7 +16,11 @@ const historyButton = document.getElementById("historyButton");
 const aboutButton = document.getElementById("aboutButton");
 const aboutDialogEl = document.getElementById("aboutDialog");
 const closeAboutButton = document.getElementById("closeAboutButton");
+const modelSettingsButton = document.getElementById("modelSettingsButton");
 const openAiSettingsButton = document.getElementById("openAiSettingsButton");
+const sidebarOptions = document.getElementById("sidebarOptions");
+const sidebarOptionsButton = document.getElementById("sidebarOptionsButton");
+const sidebarOptionsPanel = document.getElementById("sidebarOptionsPanel");
 const promptSuggestionsEl = document.getElementById("promptSuggestions");
 const promptSuggestionListEl = document.getElementById("promptSuggestionList");
 const dismissPromptSuggestionsButton = document.getElementById("dismissPromptSuggestionsButton");
@@ -27,6 +31,7 @@ const PROMPT_SUGGESTIONS = [
 ];
 
 function openAiSettings() {
+  closeSidebarOptions(true);
   ModelSettings.open();
 }
 
@@ -552,7 +557,21 @@ function renderModelControls() {
     : L10n.get("no_models_found_check_ai_280008");
   retryModelListButton.hidden = modelListState === "loading";
   retryModelListButton.disabled = Boolean(currentRequest);
+  renderCloudOnlyControls(Boolean(currentRequest));
   if (selectedModel) saveModelPreferences();
+}
+
+function renderCloudOnlyControls(isSending) {
+  const unavailable = systemAiPending || systemModels.length > 0;
+  modelSettingsButton.disabled = unavailable;
+  openAiSettingsButton.disabled = unavailable;
+  webResearchButton.disabled = unavailable || isSending;
+  imageUploadButton.disabled = unavailable || isSending;
+  imageUploadInput.disabled = imageUploadButton.disabled;
+  for (const button of [modelSettingsButton, openAiSettingsButton, webResearchButton, imageUploadButton]) {
+    const titleKey = button.dataset.i18nTitle;
+    button.title = unavailable ? L10n.get("system_ai_cloud_only") : titleKey ? L10n.get(titleKey) : "";
+  }
 }
 
 function failModelList(message) {
@@ -595,6 +614,7 @@ function renderSystemAiState(message = "") {
   systemAiButton.setAttribute("aria-checked", String(systemModels.length > 0));
   systemAiStatus.textContent = message;
   systemAiStatus.hidden = !message;
+  renderImageAttachment();
 }
 
 function clearSystemAi(message) {
@@ -663,7 +683,7 @@ function readFileAsDataUrl(file) {
 }
 
 function renderImageAttachment() {
-  imageAttachmentEl.hidden = !pendingImageContext;
+  imageAttachmentEl.hidden = !pendingImageContext || systemModels.length > 0;
   imageAttachmentEl.classList.toggle("ready", pendingImageContext?.status === "ready");
   imageAttachmentTextEl.textContent = pendingImageContext
     ? `${pendingImageContext.sourceLabel} · ${L10n.get(pendingImageContext.status === "ready" ? "image_ready_to_send" : "image_loading")}`
@@ -680,7 +700,7 @@ function clearImageAttachment() {
 }
 
 async function attachImageFile(file) {
-  if (currentRequest) return;
+  if (currentRequest || systemAiPending || systemModels.length) return;
   const version = ++imageSelectionVersion;
   try {
     if (!["image/png", "image/jpeg", "image/webp", "image/gif"].includes(file.type) || file.size > 5 * 1024 * 1024 || !file.size) {
@@ -690,7 +710,7 @@ async function attachImageFile(file) {
     renderImageAttachment();
     const dataUrl = await readFileAsDataUrl(file);
     if (version !== imageSelectionVersion) return;
-    if (currentRequest) { clearImageAttachment(); return; }
+    if (currentRequest && !systemModels.length) { clearImageAttachment(); return; }
     const image = parseImageDataUrl(dataUrl);
     pendingImageContext = {
       sourceLabel: file.name || L10n.get("image_upload"), status: "ready", dataUrl,
@@ -1275,11 +1295,19 @@ function closeHistoryDialog() {
 }
 
 function toggleWebToolsMenu() {
+  closeSidebarOptions();
   webToolsMenu.hidden = !webToolsMenu.hidden;
 }
 
 function closeWebToolsMenu() {
   webToolsMenu.hidden = true;
+}
+
+function closeSidebarOptions(restoreFocus = false) {
+  if (sidebarOptionsPanel.hidden) return;
+  sidebarOptionsPanel.hidden = true;
+  sidebarOptionsButton.setAttribute("aria-expanded", "false");
+  if (restoreFocus) sidebarOptionsButton.focus();
 }
 
 function renderAll() {
@@ -1468,13 +1496,12 @@ function setSending(isSending) {
   historyButton.disabled = isSending;
   newConversationButton.disabled = isSending;
   webToolsButton.disabled = isSending;
-  webResearchButton.disabled = isSending;
   summarizePageButton.disabled = isSending;
   chatPageButton.disabled = isSending;
   modelSelectEl.disabled = isSending || !getSelectedModel();
   retryModelListButton.disabled = isSending;
-  systemAiButton.disabled = isSending || systemAiPending;
-  imageUploadButton.disabled = isSending;
+  systemAiButton.disabled = systemAiPending || isSending;
+  renderCloudOnlyControls(isSending);
   clearPageContextButton.disabled = isSending;
   clearPageContextActionButton.disabled = isSending;
   if (!isSending) {
@@ -1996,11 +2023,12 @@ formEl.addEventListener("submit", (event) => {
   const question = inputEl.value.trim();
   if (!ensureModelAvailable()) return;
   if (currentRequest) return;
-  if (pendingImageContext?.status === "loading") {
+  const attachment = systemModels.length ? null : pendingImageContext;
+  if (attachment?.status === "loading") {
     setStatus(L10n.get("image_loading"));
     return;
   }
-  const imageContext = pendingImageContext?.status === "ready" ? pendingImageContext : null;
+  const imageContext = attachment?.status === "ready" ? attachment : null;
   if (!question && !imageContext) return;
 
   const conversation = getActiveConversation() || createConversation();
@@ -2042,6 +2070,7 @@ inputEl.addEventListener("compositionstart", () => {
 });
 
 inputEl.addEventListener("paste", (event) => {
+  if (imageUploadInput.disabled) return;
   const clipboard = event.clipboardData;
   if (!clipboard) return;
   const image = Array.from(clipboard.files).find(file => file.type.startsWith("image/")) ||
@@ -2069,13 +2098,13 @@ inputEl.addEventListener("keydown", (event) => {
 retryModelListButton.addEventListener("click", () => refreshSupportedModels({ force: true }));
 
 systemAiButton.addEventListener("click", async () => {
-  if (systemAiPending || currentRequest) return;
-  if (!systemAiPermissionDeclared) return clearSystemAi(L10n.get("system_ai_reload"));
+  if (systemAiButton.disabled) return;
   if (systemModels.length) {
     sendToNative({ type: "system-ai-disable" });
     clearSystemAi();
     return;
   }
+  if (!systemAiPermissionDeclared) return clearSystemAi(L10n.get("system_ai_reload"));
   systemAiPending = true;
   renderSystemAiState();
   renderModelControls();
@@ -2149,10 +2178,12 @@ newConversationButton.addEventListener("click", () => {
 
 dismissPromptSuggestionsButton.addEventListener("click", dismissPromptSuggestions);
 
+modelSettingsButton.addEventListener("click", openAiSettings);
 openAiSettingsButton.addEventListener("click", openAiSettings);
 
 aboutButton.addEventListener("click", () => {
   closeWebToolsMenu();
+  closeSidebarOptions(true);
   aboutDialogEl.showModal();
 });
 
@@ -2181,7 +2212,22 @@ webToolsButton.addEventListener("click", (event) => {
   toggleWebToolsMenu();
 });
 
+sidebarOptionsButton.addEventListener("click", () => {
+  if (!sidebarOptionsPanel.hidden) return closeSidebarOptions();
+  closeWebToolsMenu();
+  sidebarOptionsPanel.hidden = false;
+  sidebarOptionsButton.setAttribute("aria-expanded", "true");
+});
+
+sidebarOptions.addEventListener("keydown", event => {
+  if (event.key === "Escape" && !sidebarOptionsPanel.hidden) {
+    event.preventDefault();
+    closeSidebarOptions(true);
+  }
+});
+
 document.addEventListener("click", (event) => {
+  if (!sidebarOptions.contains(event.target)) closeSidebarOptions();
   if (!webToolsMenu.hidden && !event.target.closest(".web-tools")) {
     closeWebToolsMenu();
   }
@@ -2286,14 +2332,13 @@ setStatus(L10n.get("connecting_83cd1d"));
 chrome.windows.getCurrent().then(window => {
   browserWindowId = window.id;
   refreshSupportedModels({ force: true });
-  initializeResearchPanel();
   chrome.runtime.getPlatformInfo().then(({ os }) => {
     if (os !== "linux") return;
-    document.getElementById("systemAiControls").hidden = false;
+    document.getElementById("sidebarSystemAiOption").hidden = false;
     if (localStorage.getItem(STORAGE_KEYS.systemAiEnabled) === "true") {
       connectSystemAi();
     }
-  }).catch(error => clearSystemAi(L10n.get("system_ai_unavailable", [error.message])));
+  }).catch(error => clearSystemAi(L10n.get("system_ai_unavailable", [error.message]))).finally(initializeResearchPanel);
 }).catch(error => {
   failModelList(error.message);
   setStatus(error.message);

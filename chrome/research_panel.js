@@ -335,6 +335,7 @@ function initializeResearchPanel() {
   }
 
   entry.addEventListener("click", async () => {
+    if (entry.disabled) return;
     closeWebToolsMenu();
     commandError = "";
     if (!dialog.open) dialog.showModal();
@@ -394,7 +395,7 @@ function initializeResearchPanel() {
     }
   });
   refreshTask().then(() => {
-    if (task && !dialog.open) {
+    if (task && !entry.disabled && !dialog.open) {
       dialog.showModal();
       renderReportActivity();
     }
