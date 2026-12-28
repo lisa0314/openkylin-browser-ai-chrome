@@ -181,6 +181,19 @@
         <div id="archivedResearchContent" class="workflow-result-content"></div>
       </dialog>
 
+      <section id="promptSuggestions" class="prompt-suggestions" aria-label="示例问题" hidden data-i18n-aria-label="example_prompts_e8dfde">
+        <div class="prompt-suggestions-content">
+          <div class="prompt-suggestions-header">
+            <span data-i18n="try_asking_d18096">试试这样问</span>
+            <button id="dismissPromptSuggestionsButton" class="prompt-suggestions-dismiss" type="button" aria-label="关闭示例问题" title="关闭示例问题" data-i18n-aria-label="dismiss_example_prompts_bcf0e6" data-i18n-title="dismiss_example_prompts_bcf0e6">
+              <svg class="button-icon" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M6 6l12 12M18 6L6 18"></path>
+              </svg>
+            </button>
+          </div>
+          <div id="promptSuggestionList" class="prompt-suggestion-list"></div>
+        </div>
+      </section>
       <section id="messages" class="messages" aria-live="polite"></section>
       <div id="pageContextClearAction" class="page-context-clear-action" hidden>
         <button id="clearPageContextActionButton" class="secondary page-context-clear-button" type="button">
@@ -192,18 +205,6 @@
           清除上下文
         </span></button>
       </div>
-
-      <section id="promptSuggestions" class="prompt-suggestions" aria-label="示例问题" hidden data-i18n-aria-label="example_prompts_e8dfde">
-        <div class="prompt-suggestions-header">
-          <span><span data-i18n="try_asking_d18096">试试这样问</span></span>
-          <button id="dismissPromptSuggestionsButton" class="prompt-suggestions-dismiss" type="button" aria-label="关闭示例问题" title="关闭示例问题" data-i18n-aria-label="dismiss_example_prompts_bcf0e6" data-i18n-title="dismiss_example_prompts_bcf0e6">
-            <svg class="button-icon" viewBox="0 0 24 24" aria-hidden="true">
-              <path d="M6 6l12 12M18 6L6 18"></path>
-            </svg>
-          </button>
-        </div>
-        <div id="promptSuggestionList" class="prompt-suggestion-list"></div>
-      </section>
 
       <form id="chatForm" class="composer">
         <div class="composer-tools">

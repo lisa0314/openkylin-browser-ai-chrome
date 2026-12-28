@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "__MSG_k_browser_assistant_b156f1__",
   "description": "__MSG_extension_description__",
-  "version": "0.1.4",
+  "version": "0.1.5",
   "minimum_chrome_version": "116",
   "incognito": "not_allowed",
   "permissions": [
