@@ -68,14 +68,15 @@ function setup(tabCount = 3) {
     }] }) };
   };
   const executions = [];
-  function worker(readTab = read, modelRequest = complete) {
+  function worker(readTab = read, modelRequest = complete, systemAi = {}) {
     return new WebResearchTask({
       store, client: { complete: modelRequest }, listTabs: async () => tabs, readTab,
       keepAlive: run => {
         const done = run();
         executions.push(done);
         return done;
-      }
+      },
+      ...systemAi
     });
   }
   const start = { type: "research-start", browserWindowId: 7, pages: tabs, modelId: "selected", goal: "Compare prices" };
@@ -118,6 +119,42 @@ test("a fresh worker resumes at the next unfinished page using saved excerpts", 
   assert.equal(task.report.rows[0].values[0].sourceUrl, "https://example.com/page-1");
   assert.equal(task.report.rows[0].values[0].evidence, "costs 10 dollars");
   assert.equal(JSON.stringify(fixture.data).includes("fixture-key"), false);
+});
+
+test("system research resumes with its original system model without using the configured API", async () => {
+  const fixture = setup(2);
+  const modelId = 'system-ai:["PublicCloud","research-model"]';
+  const start = { ...fixture.start, backend: "system-ai", modelId };
+  const ignoreCloud = () => assert.fail("System research must not send excerpts to the configured API");
+  let enteredReport;
+  const generating = new Promise(resolve => { enteredReport = resolve; });
+  const firstWorker = fixture.worker(fixture.read, ignoreCloud, {
+    hasSystemModel: (windowId, selected) => windowId === 7 && selected === modelId,
+    completeWithSystemAi: (_model, _body, { signal }) => new Promise((_, reject) => {
+      signal.addEventListener("abort", () => reject(signal.reason), { once: true });
+      enteredReport();
+    })
+  });
+  await assert.rejects(firstWorker.dispatch({ ...start, modelId: "unknown" }), /disconnected/);
+  const { task } = await firstWorker.dispatch(start);
+  await generating;
+  await firstWorker.dispatch({ type: "research-pause", taskId: task.id });
+  await fixture.executions[0];
+  const paused = await firstWorker.dispatch({ type: "research-dismiss", taskId: task.id });
+  assert.equal(paused.task.status, "paused");
+
+  const replacement = fixture.worker(() => assert.fail("Saved excerpts should be reused"), ignoreCloud, {
+    async completeWithSystemAi(selected, body) {
+      assert.equal(selected, modelId);
+      return fixture.complete(fixture.model, body);
+    }
+  });
+  await replacement.dispatch({ type: "research-resume", taskId: task.id });
+  await fixture.executions.at(-1);
+  const { reports } = await replacement.dispatch({ type: "research-history" });
+  assert.equal(reports[0].id, task.id);
+  assert.equal(reports[0].report.rows[0].values[0].evidence, "costs 10 dollars");
+  assert.equal(fixture.data[RESEARCH_STORAGE_KEY].endpoint, undefined);
 });
 
 test("failed pages appear in progress and retry reuses completed pages", async () => {
@@ -237,6 +274,22 @@ test("an existing preview report is archived once and is not recreated after his
   await reopened.dispatch({ type: "research-history-delete", taskId: task.id });
   await reopened.dispatch({ type: "research-get" });
   assert.deepEqual((await reopened.dispatch({ type: "research-history" })).reports, []);
+});
+
+test("dismissing a finished report frees the form and keeps the archived report", async () => {
+  const fixture = setup(2);
+  const worker = fixture.worker();
+  const { task: first } = await worker.dispatch(fixture.start);
+  await fixture.executions.at(-1);
+  const dismissed = await worker.dispatch({ type: "research-dismiss", taskId: first.id });
+  assert.equal(dismissed.task, null);
+  const { reports } = await worker.dispatch({ type: "research-history" });
+  assert.deepEqual(reports.map(entry => entry.id), [first.id]);
+
+  const { task: second } = await worker.dispatch(fixture.start);
+  await fixture.executions.at(-1);
+  const stale = await worker.dispatch({ type: "research-dismiss", taskId: first.id });
+  assert.equal(stale.task.id, second.id);
 });
 
 test("report progress uses actual model output and an idle report can resume from saved pages", async context => {

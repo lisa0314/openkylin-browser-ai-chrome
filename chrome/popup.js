@@ -565,10 +565,10 @@ function renderCloudOnlyControls(isSending) {
   const unavailable = systemAiPending || systemModels.length > 0;
   modelSettingsButton.disabled = unavailable;
   openAiSettingsButton.disabled = unavailable;
-  webResearchButton.disabled = unavailable || isSending;
+  webResearchButton.disabled = systemAiPending || isSending;
   imageUploadButton.disabled = unavailable || isSending;
   imageUploadInput.disabled = imageUploadButton.disabled;
-  for (const button of [modelSettingsButton, openAiSettingsButton, webResearchButton, imageUploadButton]) {
+  for (const button of [modelSettingsButton, openAiSettingsButton, imageUploadButton]) {
     const titleKey = button.dataset.i18nTitle;
     button.title = unavailable ? L10n.get("system_ai_cloud_only") : titleKey ? L10n.get(titleKey) : "";
   }

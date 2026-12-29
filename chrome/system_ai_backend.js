@@ -7,6 +7,66 @@ class SystemAiBackend {
     this.models = new Map();
   }
 
+  static complete(modelName, text, { signal, onDelta }, tabTools) {
+    return new Promise((resolve, reject) => {
+      signal.throwIfAborted();
+      const id = crypto.randomUUID();
+      let content = "";
+      let settled = false;
+
+      // A separate, worker-owned connection keeps report generation independent
+      // of sidebar lifetime, chat history and the sidebar's active request.
+      const backend = new SystemAiBackend({ postMessage }, tabTools);
+      signal.addEventListener("abort", abort, { once: true });
+      backend.enable();
+
+      function finish(error) {
+        if (settled) return;
+        settled = true;
+        signal.removeEventListener("abort", abort);
+        backend.disconnect();
+        if (error) reject(error);
+        else resolve({ content });
+      }
+
+      function abort() {
+        finish(signal.reason);
+      }
+
+      function postMessage(message) {
+        if (settled) return;
+        switch (message.type) {
+          case "system-ai-models":
+            if (!backend.models.has(modelName)) {
+              finish(new Error(L10n.get("research_model_changed")));
+              return;
+            }
+            backend.chat({ id, conversationId: id, modelName, text, toolsEnabled: false });
+            break;
+          case "delta":
+            if (typeof message.text !== "string") break;
+            if (message.kind !== "reasoning") {
+              content += message.text;
+              if (content.length > 1000000) {
+                finish(new Error(L10n.get("research_invalid_report")));
+                return;
+              }
+            }
+            onDelta(message.text, message.kind);
+            break;
+          case "done":
+            finish();
+            break;
+          case "error":
+          case "system-ai-error":
+          case "stopped":
+            finish(new Error(message.message || L10n.get("system_ai_disconnected")));
+            break;
+        }
+      }
+    });
+  }
+
   enable() {
     this.disconnect();
     try {

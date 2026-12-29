@@ -14,7 +14,13 @@ const cloudBackend = new CloudBackend({
 });
 const webResearchTask = new WebResearchTask({
   store: modelStore, client: cloudClient, listTabs: queryReadableTabs,
-  readTab: getStructuredContentForTab, keepAlive: keepWorkerAlive
+  readTab: getStructuredContentForTab, keepAlive: keepWorkerAlive,
+  hasSystemModel: (windowId, modelId) => Array.from(sidePanelPorts.values()).some(
+    panel => panel.windowId === windowId && panel.systemAi.models.has(modelId)
+  ),
+  completeWithSystemAi: (modelId, body, options) => SystemAiBackend.complete(
+    modelId, body.messages.map(message => message.content).join("\n\n"), options, browserTabTools
+  )
 });
 const CONTEXT_MENU_ITEMS = [
   {
@@ -341,8 +347,8 @@ chrome.runtime.onConnect.addListener(port => {
   const match = /^sidepanel:(\d+)$/.exec(port.name);
   if (!match || port.sender?.url !== panelUrl || port.sender.id !== chrome.runtime.id) return;
 
-  const panel = { windowId: Number(match[1]), ready: false };
   const systemAi = new SystemAiBackend(port, browserTabTools, executeGenAiTool);
+  const panel = { windowId: Number(match[1]), ready: false, systemAi };
   sidePanelPorts.set(port, panel);
   port.postMessage({ type: "status", text: L10n.get("cloud_ready") });
 
@@ -418,7 +424,7 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
       if (type === "agent-list-tabs") {
         response = queryReadableTabs(browserWindowId).then(tabs => ({ ok: true, tabs }));
       } else if (["research-get", "research-start", "research-pause", "research-resume",
-        "research-retry", "research-delete", "research-history", "research-history-delete"].includes(type)) {
+        "research-retry", "research-delete", "research-dismiss", "research-history", "research-history-delete"].includes(type)) {
         response = webResearchTask.dispatch(message);
       } else if (type === "get-page-content") {
         response = getActivePageContent(browserWindowId, message.tencentTarget).catch(pageReadFailure);

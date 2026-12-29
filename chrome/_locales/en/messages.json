@@ -1697,13 +1697,13 @@
     "message": "OpenAI-compatible API (default)"
   },
   "about_custom_models": {
-    "message": "In Model Settings, enter your endpoint, API key, and model name. Web research and image questions use this mode. Image questions require a model that accepts images."
+    "message": "In Model Settings, enter your endpoint, API key, and model name. Image questions use this mode and require a model that accepts images."
   },
   "about_system_ai_title": {
     "message": "openKylin AI subsystem (optional)"
   },
   "about_system_ai": {
-    "message": "On openKylin 3.0, configure a system model and open the settings menu at the top right of the sidebar. Turn on “Switch to the openKylin AI subsystem,” grant permission, and select a system model from the dropdown. This mode supports text chat and page questions. Browser tools depend on the selected model. Turn off the setting to return to your custom models."
+    "message": "On openKylin 3.0, configure a system model and open the settings menu at the top right of the sidebar. Turn on “Switch to the openKylin AI subsystem,” grant permission, and select a system model from the dropdown. This mode supports text chat, page questions, and web research. Browser tools depend on the selected model. Turn off the setting to return to your custom models."
   },
   "about_system_ai_requirements": {
     "message": "openKylin’s kylin-genai-native-host package version 1.0.0-ok1.8 and later sets up Chrome integration automatically. If the system models are unavailable, check the package version."
@@ -1968,10 +1968,13 @@
     "message": "Examples: Summarize the key points from these pages, or compare pricing, setup, and privacy."
   },
   "research_notice": {
-    "message": "Progress is saved locally. Excerpts from the selected pages are sent to the model selected in the side panel."
+    "message": "Progress is saved locally. Excerpts from the selected pages are sent to the model selected when you start the task. The task keeps that model if resumed."
   },
   "research_start": {
     "message": "Start research"
+  },
+  "research_no_model": {
+    "message": "Close Web research and open the sidebar settings. Enable the openKylin AI subsystem on openKylin 3.0, or add a model in Model Settings."
   },
   "research_pause": {
     "message": "Pause"
@@ -2184,9 +2187,6 @@
         "content": "$1"
       }
     }
-  },
-  "system_ai_research": {
-    "message": "To start web research, turn off the openKylin AI subsystem in the sidebar settings."
   },
   "system_ai_privacy": {
     "message": "When you select an openKylin system model, the extension sends request text and any included page excerpts or browser tool results through the installed Native Host. The selected model determines whether the request is processed on this device or by a cloud service. The extension requests permission to communicate with the host when you choose this model source."

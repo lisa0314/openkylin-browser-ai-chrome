@@ -1697,13 +1697,13 @@
     "message": "OpenAI 相容介面（預設）"
   },
   "about_custom_models": {
-    "message": "在「模型設定」中填寫介面網址、API Key 和模型名稱。網頁調研和圖片問答使用此模式，圖片問答需要模型支援圖片輸入。"
+    "message": "在「模型設定」中填寫介面網址、API Key 和模型名稱。圖片問答使用此模式，需要模型支援圖片輸入。"
   },
   "about_system_ai_title": {
     "message": "openKylin AI 子系統（選用）"
   },
   "about_system_ai": {
-    "message": "在 openKylin 3.0 上設定好系統模型後，開啟側欄右上角的設定選單，啟用「切換到 openKylin AI 子系統」並授權，再從下拉清單選擇系統模型。此模式支援文字對話和網頁問答，瀏覽器工具取決於所選模型。關閉該選項即可切回自訂介面。"
+    "message": "在 openKylin 3.0 上設定好系統模型後，開啟側欄右上角的設定選單，啟用「切換到 openKylin AI 子系統」並授權，再從下拉清單選擇系統模型。此模式支援文字對話、網頁問答和網頁調研，瀏覽器工具取決於所選模型。關閉該選項即可切回自訂介面。"
   },
   "about_system_ai_requirements": {
     "message": "系統安裝 kylin-genai-native-host 1.0.0-ok1.8 或更新版本後，會自動提供 Chrome 所需的連線設定。如果系統模型無法連線，請檢查系統中的宿主套件版本。"
@@ -1968,10 +1968,13 @@
     "message": "例如「彙整這些網頁的重點」或「比較價格、部署方式和隱私條款」。"
   },
   "research_notice": {
-    "message": "研究進度儲存在本機。所選網頁的摘錄會傳送給側邊欄目前所選的模型。"
+    "message": "研究進度儲存在本機。網頁摘錄會傳送給啟動任務時選取的模型，繼續任務時仍使用該模型。"
   },
   "research_start": {
     "message": "開始研究"
+  },
+  "research_no_model": {
+    "message": "請關閉研究視窗，再從側欄右上角的設定選單啟用 openKylin AI 子系統（僅 openKylin 3.0），或在「模型設定」中新增模型。"
   },
   "research_pause": {
     "message": "暫停"
@@ -2184,9 +2187,6 @@
         "content": "$1"
       }
     }
-  },
-  "system_ai_research": {
-    "message": "開始網頁調研前，請在側欄設定中關閉 openKylin AI 子系統。"
   },
   "system_ai_privacy": {
     "message": "選擇 openKylin 系統模型後，擴充功能會透過系統已安裝的 Native Host 傳送請求文字及其中的網頁摘錄或瀏覽器工具結果。所選模型決定請求會在本機處理或交由雲端服務處理。切換至此模型來源時，擴充功能會請求與本機應用程式通訊的權限。"

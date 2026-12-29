@@ -319,10 +319,17 @@ function initializeResearchPanel() {
     showError("");
     for (const button of buttons) button.disabled = true;
     try {
-      await request(type, data);
-      if (type === "research-delete") {
+      const response = await request(type, data);
+      if (type === "research-delete" || type === "research-dismiss") {
         form.reset();
         tabs.replaceChildren();
+      }
+      if (type === "research-dismiss") {
+        revision++;
+        task = response.task;
+        render();
+        dialog.close();
+        return;
       }
       await refreshTask();
       if (!task && dialog.open) await refreshTabs();
@@ -347,7 +354,19 @@ function initializeResearchPanel() {
     }
   });
 
-  byId("closeResearchButton").addEventListener("click", () => dialog.close());
+  function closeResearch() {
+    if (task?.status === "complete") {
+      command("research-dismiss", { taskId: task.id });
+    } else {
+      dialog.close();
+    }
+  }
+
+  byId("closeResearchButton").addEventListener("click", closeResearch);
+  dialog.addEventListener("cancel", event => {
+    event.preventDefault();
+    closeResearch();
+  });
   dialog.addEventListener("close", () => {
     clearTimeout(activityTimer);
     entry.focus();
@@ -355,16 +374,19 @@ function initializeResearchPanel() {
   refreshTabsButton.addEventListener("click", () => refreshTabs().catch(fail));
   form.addEventListener("submit", event => {
     event.preventDefault();
+    if (systemAiPending) return fail(new Error(L10n.get("system_ai_connecting")));
     const model = getSelectedModel();
     if (!model) {
       refreshSupportedModels();
-      return fail(new Error(L10n.get("cloud_no_model")));
+      const message = systemAiStatus.hidden ? L10n.get("research_no_model") : systemAiStatus.textContent;
+      return fail(new Error(message));
     }
-    if (model.systemAi) return fail(new Error(L10n.get("system_ai_research")));
     const pages = Array.from(tabs.querySelectorAll("input:checked"), input => ({
       id: Number(input.value), url: input.dataset.url
     }));
-    command("research-start", { goal: goal.value, pages, modelId: model.name });
+    command("research-start", {
+      goal: goal.value, pages, modelId: model.name, ...(model.systemAi ? { backend: "system-ai" } : {})
+    });
   });
 
   pauseButton.addEventListener("click", () => command("research-pause", { taskId: task.id }));
@@ -395,7 +417,7 @@ function initializeResearchPanel() {
     }
   });
   refreshTask().then(() => {
-    if (task && !entry.disabled && !dialog.open) {
+    if (task && !dialog.open) {
       dialog.showModal();
       renderReportActivity();
     }

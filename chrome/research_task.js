@@ -6,8 +6,8 @@ const RESEARCH_REPORT_IDLE_MS = 120000;
 const RESEARCH_REPORT_LIMIT_MS = 300000;
 
 class WebResearchTask {
-  constructor({ store, client, listTabs, readTab, keepAlive }) {
-    Object.assign(this, { store, client, listTabs, readTab, keepAlive });
+  constructor({ store, client, listTabs, readTab, keepAlive, hasSystemModel, completeWithSystemAi }) {
+    Object.assign(this, { store, client, listTabs, readTab, keepAlive, hasSystemModel, completeWithSystemAi });
     this.queue = Promise.resolve();
     this.active = null;
   }
@@ -60,8 +60,15 @@ class WebResearchTask {
       throw new Error(L10n.get("research_select_pages"));
     }
 
-    const model = (await this.store.list()).find(item => item.id === modelId);
-    if (!model) throw new Error(L10n.get("cloud_no_model"));
+    let modelSelection;
+    if (message.backend === "system-ai") {
+      if (!this.hasSystemModel(browserWindowId, modelId)) throw new Error(L10n.get("system_ai_disconnected"));
+      modelSelection = { backend: "system-ai", modelId };
+    } else {
+      const model = (await this.store.list()).find(item => item.id === modelId);
+      if (!model) throw new Error(L10n.get("cloud_no_model"));
+      modelSelection = { modelId: model.id, modelName: model.model, endpoint: model.endpoint };
+    }
     const tabs = await this.listTabs(browserWindowId);
     const sources = selected.map((page, index) => {
       const tab = tabs.find(item => item.id === page?.id && item.url === page?.url);
@@ -77,7 +84,7 @@ class WebResearchTask {
 
     return {
       id: crypto.randomUUID(), windowId: browserWindowId, goal, pages: sources, status: "running",
-      modelId: model.id, modelName: model.model, endpoint: model.endpoint,
+      ...modelSelection,
       language: L10n.language(), phase: "reading"
     };
   }
@@ -113,6 +120,13 @@ class WebResearchTask {
       }
       if (message.type === "research-get") {
         if (task?.status === "running") this.launch(task);
+        return { ok: true, task: this.snapshot(task) };
+      }
+      if (message.type === "research-dismiss") {
+        if (task?.status === "complete" && task.id === message.taskId) {
+          await this.store.storage("remove", RESEARCH_STORAGE_KEY);
+          task = null;
+        }
         return { ok: true, task: this.snapshot(task) };
       }
 
@@ -205,7 +219,6 @@ class WebResearchTask {
       if (sources.length < 2) throw new Error(L10n.get("research_need_readable_pages"));
       task = { ...task, phase: "report", currentPage: undefined };
       await this.checkpoint(task, signal);
-      const model = await this.modelFor(task);
       const body = {
         stream: true,
         messages: [{
@@ -217,7 +230,8 @@ class WebResearchTask {
             "Use the language of the goal, or the supplied interface language when the goal has no clear language.",
             'For a summary, return JSON as {"kind":"summary","title":string,"sections":[{"heading":string,"items":[{"pageId":number,"value":string,"evidence":string}]}]}.',
             'For a comparison, return JSON as {"kind":"comparison","title":string,"rows":[{"field":string,"values":[{"pageId":number,"value":string,"evidence":string}]}]}.',
-            "Each item or value must cite a short verbatim quote from its page's excerpt. Omit unsupported facts, keep the report concise, and do not add links."
+            "Each item or value must cite a short verbatim quote from its page's excerpt. Omit unsupported facts, keep the report concise, and do not add links.",
+            "Return only the JSON object."
           ].join(" ")
         }, {
           role: "user",
@@ -227,7 +241,7 @@ class WebResearchTask {
           })
         }]
       };
-      const response = await this.requestReport(model, body, run);
+      const response = await this.requestReport(task, body, run);
       const report = this.parseReport(response.content, sources);
       await this.checkpoint({ ...task, status: "complete", report }, signal);
     } catch (error) {
@@ -237,8 +251,10 @@ class WebResearchTask {
     }
   }
 
-  async requestReport(model, body, run) {
+  async requestReport(task, body, run) {
     const { signal } = run.controller;
+    const useSystemAi = task.backend === "system-ai";
+    const model = useSystemAi ? null : await this.modelFor(task);
     signal.throwIfAborted();
     const request = new AbortController();
     const cancel = () => request.abort();
@@ -259,7 +275,7 @@ class WebResearchTask {
     resetIdle();
     const limitTimer = setTimeout(() => timeOut("research_report_limit"), RESEARCH_REPORT_LIMIT_MS);
     try {
-      const response = await this.client.complete(model, body, {
+      const options = {
         signal: request.signal,
         onDelta(text, kind) {
           if (!text.trim() || request.signal.aborted) return;
@@ -268,7 +284,10 @@ class WebResearchTask {
           else activity.outputChars += text.length;
           resetIdle();
         }
-      });
+      };
+      const response = useSystemAi
+        ? await this.completeWithSystemAi(task.modelId, body, options)
+        : await this.client.complete(model, body, options);
       request.signal.throwIfAborted();
       return response;
     } catch (error) {
