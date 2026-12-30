@@ -157,6 +157,34 @@ test("system research resumes with its original system model without using the c
   assert.equal(fixture.data[RESEARCH_STORAGE_KEY].endpoint, undefined);
 });
 
+test("system research resumes automatically after its sidebar connection returns", async () => {
+  const fixture = setup(2);
+  let available = true;
+  const modelId = 'system-ai:["PublicCloud","research-model"]';
+  const worker = fixture.worker(fixture.read, () => assert.fail("Must use system AI"), {
+    hasSystemModel: () => available,
+    async completeWithSystemAi(_modelId, body) {
+      if (fixture.executions.length === 1) {
+        available = false;
+        throw new DOMException("Sidebar closed", "SystemAiBridgeClosed");
+      }
+      return fixture.complete(fixture.model, body);
+    }
+  });
+  const { task: started } = await worker.dispatch({ ...fixture.start, backend: "system-ai", modelId });
+  await fixture.executions[0];
+  const { task: interrupted } = await worker.dispatch({ type: "research-get" });
+  assert.equal(interrupted.status, "paused");
+  assert.ok(interrupted.pages.every(page => page.status === "complete"));
+
+  available = true;
+  await worker.dispatch({ type: "research-get" });
+  await fixture.executions[1];
+  const { task: completed } = await worker.dispatch({ type: "research-get" });
+  assert.equal(completed.id, started.id);
+  assert.equal(completed.status, "complete");
+});
+
 test("failed pages appear in progress and retry reuses completed pages", async () => {
   const fixture = setup();
   const reads = [];

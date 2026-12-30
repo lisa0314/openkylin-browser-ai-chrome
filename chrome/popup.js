@@ -147,6 +147,7 @@ const startupConversationIds = new Set();
 let configuredModels = [];
 let systemModels = [];
 let systemAiPending = false;
+const systemAiBridges = new Map();
 const systemAiButton = document.getElementById("systemAiButton");
 const systemAiStatus = document.getElementById("systemAiStatus");
 const manifest = chrome.runtime.getManifest();
@@ -646,6 +647,7 @@ function setSystemModels(models) {
   localStorage.setItem(STORAGE_KEYS.systemAiEnabled, "true");
   renderSystemAiState();
   renderModelControls();
+  document.dispatchEvent(new Event("system-ai-models-ready"));
 }
 
 function getModelRequestOptions() {
@@ -1548,6 +1550,13 @@ function connectBackground() {
     const error = chrome.runtime.lastError;
     if (backgroundPort !== port) return;
     backgroundPort = null;
+    const restoreSystemAi = systemAiBridges.size > 0 && systemModels.length > 0 && !currentRequest;
+    for (const frame of systemAiBridges.values()) frame.remove();
+    systemAiBridges.clear();
+    if (restoreSystemAi) {
+      connectSystemAi();
+      return;
+    }
     if (systemAiPending || systemModels.length) {
       clearSystemAi(L10n.get("system_ai_unavailable", [error?.message || ""]));
     }
@@ -1873,6 +1882,21 @@ function handleNativeMessage(message) {
   if (message.backend === "system-ai" && currentRequest?.id !== message.id) return;
   if (message.type === "system-ai-models") return setSystemModels(message.models);
   if (message.type === "system-ai-error") return clearSystemAi(message.message);
+  if (message.type === "system-ai-bridge-open") {
+    const { id } = message;
+    if (typeof id !== "string" || !/^[\da-f-]{36}$/.test(id) || systemAiBridges.has(id)) return;
+    const frame = document.createElement("iframe");
+    frame.hidden = true;
+    frame.src = chrome.runtime.getURL(`system_ai_bridge.html#${id}`);
+    systemAiBridges.set(id, frame);
+    document.body.append(frame);
+    return;
+  }
+  if (message.type === "system-ai-bridge-close") {
+    systemAiBridges.get(message.id)?.remove();
+    systemAiBridges.delete(message.id);
+    return;
+  }
 
   if (["error", "status"].includes(message.type)) {
     message = { ...message, message: L10n.nativeMessage(message.message),

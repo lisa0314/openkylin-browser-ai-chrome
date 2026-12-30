@@ -23,7 +23,7 @@ function startBackend(executeTool, browserActionsAllowed = true, supportsToolCho
     }
   );
   const tabs = { handles: name => ["open_tab", "bookmark_tab"].includes(name), begin() {}, finish() {} };
-  const backend = new Backend({ postMessage: message => panel.push(message) }, tabs, executeTool);
+  const backend = new Backend({ postMessage: message => panel.push(message) }, tabs, executeTool, () => nativePort);
   backend.enable();
   nativePort.emit({ type: "models", models: [{ name: "fixture", deployType: "PublicCloud", supportsToolChoice }] });
   const request = { id: "request", conversationId: "chat", browserWindowId: 42 };

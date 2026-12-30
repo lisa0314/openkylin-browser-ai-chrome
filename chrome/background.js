@@ -1,6 +1,6 @@
 importScripts(
   "i18n.js", "tencent_docs.js", "browser_tab_tools.js", "model_store.js", "openai_client.js",
-  "cloud_tools.js", "cloud_backend.js", "research_task.js", "system_ai_backend.js"
+  "cloud_tools.js", "cloud_backend.js", "system_ai_transport.js", "research_task.js", "system_ai_backend.js"
 );
 
 const browserTabTools = new BrowserTabTools(chrome);
@@ -15,11 +15,10 @@ const cloudBackend = new CloudBackend({
 const webResearchTask = new WebResearchTask({
   store: modelStore, client: cloudClient, listTabs: queryReadableTabs,
   readTab: getStructuredContentForTab, keepAlive: keepWorkerAlive,
-  hasSystemModel: (windowId, modelId) => Array.from(sidePanelPorts.values()).some(
-    panel => panel.windowId === windowId && panel.systemAi.models.has(modelId)
-  ),
-  completeWithSystemAi: (modelId, body, options) => SystemAiBackend.complete(
-    modelId, body.messages.map(message => message.content).join("\n\n"), options, browserTabTools
+  hasSystemModel: (windowId, modelId) => Boolean(systemModelPanel(windowId, modelId)),
+  completeWithSystemAi: (modelId, body, options, windowId) => SystemAiBackend.complete(
+    modelId, body.messages.map(message => message.content).join("\n\n"), options, browserTabTools,
+    () => openSystemAiHost(systemModelPanel(windowId, modelId))
   )
 });
 const CONTEXT_MENU_ITEMS = [
@@ -41,6 +40,12 @@ const CONTEXT_MENU_ITEM_IDS = new Set(CONTEXT_MENU_ITEMS.map((item) => item.id))
 const sidePanelPorts = new Map();
 const pendingSelectionTasks = new Map();
 const panelUrl = chrome.runtime.getURL("popup.html");
+
+function systemModelPanel(windowId, modelId) {
+  for (const [port, panel] of sidePanelPorts) {
+    if (panel.windowId === windowId && panel.systemAi.models.has(modelId)) return port;
+  }
+}
 
 chrome.storage.local.setAccessLevel({ accessLevel: "TRUSTED_CONTEXTS" }).catch(console.error);
 

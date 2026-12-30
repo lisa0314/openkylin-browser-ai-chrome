@@ -4,6 +4,7 @@ const RESEARCH_MAX_PAGES = 5;
 const RESEARCH_EXCERPT_LENGTH = 8000;
 const RESEARCH_REPORT_IDLE_MS = 120000;
 const RESEARCH_REPORT_LIMIT_MS = 300000;
+const SYSTEM_AI_BRIDGE_CLOSED = "SystemAiBridgeClosed";
 
 class WebResearchTask {
   constructor({ store, client, listTabs, readTab, keepAlive, hasSystemModel, completeWithSystemAi }) {
@@ -119,6 +120,10 @@ class WebResearchTask {
         return { ok: true, reports };
       }
       if (message.type === "research-get") {
+        if (task?.resumeWhenSystemAiReady && this.hasSystemModel(task.windowId, task.modelId)) {
+          task = { ...task, status: "running", resumeWhenSystemAiReady: false };
+          await this.save(task);
+        }
         if (task?.status === "running") this.launch(task);
         return { ok: true, task: this.snapshot(task) };
       }
@@ -140,9 +145,9 @@ class WebResearchTask {
           return { ok: true, task: null };
         }
         if (message.type === "research-pause" && task.status === "running") {
-          task = { ...task, status: "paused" };
+          task = { ...task, status: "paused", resumeWhenSystemAiReady: false };
         } else if (message.type === "research-resume" && ["paused", "failed"].includes(task.status)) {
-          task = { ...task, status: "running", error: undefined };
+          task = { ...task, status: "running", error: undefined, resumeWhenSystemAiReady: false };
         } else if (message.type === "research-retry" && ["failed", "complete"].includes(task.status) &&
             task.pages.some(page => page.status === "failed")) {
           task = {
@@ -246,7 +251,11 @@ class WebResearchTask {
       await this.checkpoint({ ...task, status: "complete", report }, signal);
     } catch (error) {
       if (!signal.aborted) {
-        await this.checkpoint({ ...task, currentPage: undefined, status: "failed", error: error.message }, signal);
+        const interrupted = task.backend === "system-ai" && error.name === SYSTEM_AI_BRIDGE_CLOSED;
+        await this.checkpoint({
+          ...task, currentPage: undefined, status: interrupted ? "paused" : "failed",
+          error: interrupted ? undefined : error.message, resumeWhenSystemAiReady: interrupted
+        }, signal);
       }
     }
   }
@@ -286,7 +295,7 @@ class WebResearchTask {
         }
       };
       const response = useSystemAi
-        ? await this.completeWithSystemAi(task.modelId, body, options)
+        ? await this.completeWithSystemAi(task.modelId, body, options, task.windowId)
         : await this.client.complete(model, body, options);
       request.signal.throwIfAborted();
       return response;

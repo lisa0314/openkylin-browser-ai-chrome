@@ -2174,6 +2174,9 @@
   "system_ai_disconnected": {
     "message": "The system model is disconnected. Enable the openKylin AI subsystem in the sidebar settings again."
   },
+  "system_ai_bridge_closed": {
+    "message": "The system AI connection closed. Reopen the sidebar to reconnect."
+  },
   "system_ai_cloud_only": {
     "message": "Turn off the openKylin AI subsystem in the sidebar settings to use this feature."
   },

@@ -2174,6 +2174,9 @@
   "system_ai_disconnected": {
     "message": "系統模型已中斷連線，請從側欄設定中重新啟用 openKylin AI 子系統。"
   },
+  "system_ai_bridge_closed": {
+    "message": "系統 AI 連線已關閉。重新開啟側欄即可連線。"
+  },
   "system_ai_cloud_only": {
     "message": "在側欄設定中關閉 openKylin AI 子系統後可用。"
   },

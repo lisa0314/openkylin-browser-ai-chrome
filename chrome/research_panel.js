@@ -416,6 +416,7 @@ function initializeResearchPanel() {
       refreshHistory().catch(error => historyMessage(error.message));
     }
   });
+  document.addEventListener("system-ai-models-ready", () => refreshTask().catch(fail));
   refreshTask().then(() => {
     if (task && !dialog.open) {
       dialog.showModal();

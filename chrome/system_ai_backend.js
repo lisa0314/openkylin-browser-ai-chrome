@@ -1,13 +1,14 @@
 // Adapts the openKylin Native Host to the Chrome sidebar's chat protocol.
 class SystemAiBackend {
-  constructor(panel, tabTools, executeTool) {
+  constructor(panel, tabTools, executeTool, openHost = () => openSystemAiHost(panel)) {
     this.panel = panel;
     this.tabTools = tabTools;
     this.executeTool = executeTool;
+    this.openHost = openHost;
     this.models = new Map();
   }
 
-  static complete(modelName, text, { signal, onDelta }, tabTools) {
+  static complete(modelName, text, { signal, onDelta }, tabTools, openHost) {
     return new Promise((resolve, reject) => {
       signal.throwIfAborted();
       const id = crypto.randomUUID();
@@ -16,7 +17,7 @@ class SystemAiBackend {
 
       // A separate, worker-owned connection keeps report generation independent
       // of sidebar lifetime, chat history and the sidebar's active request.
-      const backend = new SystemAiBackend({ postMessage }, tabTools);
+      const backend = new SystemAiBackend({ postMessage }, tabTools, undefined, openHost);
       signal.addEventListener("abort", abort, { once: true });
       backend.enable();
 
@@ -60,7 +61,9 @@ class SystemAiBackend {
           case "error":
           case "system-ai-error":
           case "stopped":
-            finish(new Error(message.message || L10n.get("system_ai_disconnected")));
+            finish(message.interrupted
+              ? new DOMException(message.message, SYSTEM_AI_BRIDGE_CLOSED)
+              : new Error(message.message || L10n.get("system_ai_disconnected")));
             break;
         }
       }
@@ -70,20 +73,24 @@ class SystemAiBackend {
   enable() {
     this.disconnect();
     try {
-      const host = chrome.runtime.connectNative("org.openkylin.browser_ai");
+      const host = this.openHost();
       this.host = host;
       host.onMessage.addListener(message => {
         if (this.host === host) this.receive(message);
       });
-      host.onDisconnect.addListener(() => {
+      host.onDisconnect.addListener((_, bridgeError) => {
         const error = chrome.runtime.lastError;
         if (this.host !== host) return;
-        this.fail(L10n.get("system_ai_unavailable", [error?.message || ""]));
+        const message = bridgeError?.interrupted ? L10n.get("system_ai_bridge_closed")
+          : L10n.get("system_ai_unavailable", [bridgeError?.message || error?.message || ""]);
+        this.fail(message, bridgeError?.interrupted);
       });
       this.discoveryTimer = setTimeout(() => this.fail(L10n.get("system_ai_timeout")), 10000);
       host.postMessage({ type: "list-models" });
     } catch (error) {
-      this.fail(L10n.get("system_ai_unavailable", [error.message]));
+      const interrupted = error.name === SYSTEM_AI_BRIDGE_CLOSED;
+      this.fail(interrupted ? L10n.get("system_ai_bridge_closed")
+        : L10n.get("system_ai_unavailable", [error.message]), interrupted);
     }
   }
 
@@ -236,13 +243,13 @@ class SystemAiBackend {
     }
   }
 
-  fail(message) {
+  fail(message, interrupted = false) {
     const request = this.request;
     this.disconnect();
     if (request) this.panel.postMessage({
-      type: "error", id: request.id, conversationId: request.conversationId, backend: "system-ai", message
+      type: "error", id: request.id, conversationId: request.conversationId, backend: "system-ai", message, interrupted
     });
-    this.panel.postMessage({ type: "system-ai-error", message });
+    this.panel.postMessage({ type: "system-ai-error", message, interrupted });
   }
 
   disconnect() {
