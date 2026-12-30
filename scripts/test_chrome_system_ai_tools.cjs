@@ -36,8 +36,42 @@ function startBackend(executeTool, browserActionsAllowed = true, supportsToolCho
       calls: [{ call_id: "call-1", tool_name: name, arguments_json: JSON.stringify(args) }]
     });
   }
-  return { backend, nativePort, request, call, sent };
+  return { backend, nativePort, request, call, sent, panel };
 }
+
+test("system AI isolates OCR and ignores replies after the image is removed", async () => {
+  const state = startBackend(() => assert.fail("OCR must not call browser tools"));
+  const sent = [];
+  let disconnected = 0;
+  const host = {
+    onMessage: { addListener(listener) { host.emit = listener; } },
+    onDisconnect: { addListener() {} },
+    postMessage(message) { sent.push(message); },
+    disconnect() { disconnected++; }
+  };
+  state.backend.openHost = () => host;
+  const image = { mimeType: "image/png", base64: "aGVsbG8=" };
+  try {
+    const removed = state.backend.ocr({ id: "removed", image });
+    state.backend.cancelOcr("removed");
+    await removed;
+    host.emit({ type: "ocr-result", id: "removed", text: "Ignored" });
+    assert.equal(state.panel.at(-1).type, "system-ai-models");
+
+    const current = state.backend.ocr({ id: "current", image });
+    assert.deepEqual(JSON.parse(JSON.stringify(sent.at(-1))), {
+      type: "ocr", id: "current", imageMimeType: "image/png", imageBase64: "aGVsbG8="
+    });
+    const result = { type: "ocr-result", id: "current", text: "Recognized text" };
+    host.emit(result);
+    await current;
+    assert.equal(state.panel.at(-1), result);
+    assert.equal(disconnected, 2);
+    assert.equal(state.backend.request.id, state.request.id);
+  } finally {
+    state.backend.disconnect();
+  }
+});
 
 test("system AI returns browser tool results using the Native Host protocol", async () => {
   const state = startBackend(async (tool, requestId) => {

@@ -141,8 +141,8 @@ let lastModelListRequestedAt = 0;
 let isComposing = false;
 let compositionEndedAt = 0;
 let pendingImageContext = null;
+let pendingOcrImage = null;
 let contextClearPending = false;
-let imageSelectionVersion = 0;
 const startupConversationIds = new Set();
 let configuredModels = [];
 let systemModels = [];
@@ -567,9 +567,12 @@ function renderCloudOnlyControls(isSending) {
   modelSettingsButton.disabled = unavailable;
   openAiSettingsButton.disabled = unavailable;
   webResearchButton.disabled = systemAiPending || isSending;
-  imageUploadButton.disabled = unavailable || isSending;
+  imageUploadButton.disabled = systemAiPending || isSending;
   imageUploadInput.disabled = imageUploadButton.disabled;
-  for (const button of [modelSettingsButton, openAiSettingsButton, imageUploadButton]) {
+  const imageLabel = L10n.get(systemModels.length ? "choose_an_image_to_extract_4a2f65" : "image_upload");
+  imageUploadButton.title = imageLabel;
+  imageUploadButton.setAttribute("aria-label", imageLabel);
+  for (const button of [modelSettingsButton, openAiSettingsButton]) {
     const titleKey = button.dataset.i18nTitle;
     button.title = unavailable ? L10n.get("system_ai_cloud_only") : titleKey ? L10n.get(titleKey) : "";
   }
@@ -620,6 +623,7 @@ function renderSystemAiState(message = "") {
 
 function clearSystemAi(message) {
   const wasEnabled = systemModels.length > 0;
+  clearOcrAttachment();
   systemModels = [];
   systemAiPending = false;
   if (wasEnabled) {
@@ -685,47 +689,93 @@ function readFileAsDataUrl(file) {
 }
 
 function renderImageAttachment() {
-  imageAttachmentEl.hidden = !pendingImageContext || systemModels.length > 0;
-  imageAttachmentEl.classList.toggle("ready", pendingImageContext?.status === "ready");
-  imageAttachmentTextEl.textContent = pendingImageContext
-    ? `${pendingImageContext.sourceLabel} · ${L10n.get(pendingImageContext.status === "ready" ? "image_ready_to_send" : "image_loading")}`
+  const attachment = getImageAttachment();
+  const statusKeys = {
+    loading: "image_loading",
+    recognizing: "extracting_text_99471e",
+    ready: attachment?.systemAi ? "text_extracted_it_will_be_8b5fba" : "image_ready_to_send",
+    error: "image_text_extraction_failed_d551a9"
+  };
+  imageAttachmentEl.hidden = !attachment;
+  imageAttachmentEl.classList.toggle("ready", attachment?.status === "ready");
+  imageAttachmentEl.classList.toggle("error", attachment?.status === "error");
+  imageAttachmentTextEl.textContent = attachment
+    ? `${attachment.sourceLabel} · ${attachment.error || L10n.get(statusKeys[attachment.status])}`
     : "";
-  openImagePreviewButton.hidden = !pendingImageContext?.dataUrl;
-  if (pendingImageContext?.dataUrl) imageAttachmentPreviewEl.src = pendingImageContext.dataUrl;
+  openImagePreviewButton.hidden = !attachment?.dataUrl;
+  if (attachment?.dataUrl) imageAttachmentPreviewEl.src = attachment.dataUrl;
   else imageAttachmentPreviewEl.removeAttribute("src");
 }
 
+function getImageAttachment() {
+  return systemModels.length ? pendingOcrImage : pendingImageContext;
+}
+
+function clearOcrAttachment() {
+  const id = pendingOcrImage?.id;
+  pendingOcrImage = null;
+  if (id && backgroundPort) sendToNative({ type: "system-ai-ocr-cancel", id });
+}
+
 function clearImageAttachment() {
-  imageSelectionVersion++;
-  pendingImageContext = null;
+  if (systemModels.length) clearOcrAttachment();
+  else pendingImageContext = null;
   renderImageAttachment();
 }
 
 async function attachImageFile(file) {
-  if (currentRequest || systemAiPending || systemModels.length) return;
-  const version = ++imageSelectionVersion;
+  if (currentRequest || systemAiPending) return;
+  const systemAi = systemModels.length > 0;
+  clearImageAttachment();
+  const attachment = { systemAi, sourceLabel: file.name || L10n.get("local_image_47d994"), status: "loading" };
+  if (systemAi) pendingOcrImage = attachment;
+  else pendingImageContext = attachment;
+  const isCurrent = () => (systemAi ? pendingOcrImage : pendingImageContext) === attachment;
   try {
     if (!["image/png", "image/jpeg", "image/webp", "image/gif"].includes(file.type) || file.size > 5 * 1024 * 1024 || !file.size) {
       throw new Error(L10n.get("cloud_image_invalid"));
     }
-    pendingImageContext = { sourceLabel: file.name || L10n.get("local_image_47d994"), status: "loading" };
     renderImageAttachment();
     const dataUrl = await readFileAsDataUrl(file);
-    if (version !== imageSelectionVersion) return;
-    if (currentRequest && !systemModels.length) { clearImageAttachment(); return; }
+    if (!isCurrent()) return;
     const image = parseImageDataUrl(dataUrl);
-    pendingImageContext = {
-      sourceLabel: file.name || L10n.get("image_upload"), status: "ready", dataUrl,
-      image: { mimeType: image.mimeType, base64: image.base64 }
-    };
+    attachment.dataUrl = dataUrl;
+    if (systemAi) {
+      attachment.id = crypto.randomUUID();
+      attachment.status = "recognizing";
+      if (!sendToNative({ type: "system-ai-ocr", id: attachment.id, image })) {
+        setOcrResult({ type: "ocr-error", id: attachment.id, message: lastNativeSendError });
+      }
+    } else {
+      attachment.status = "ready";
+      attachment.image = image;
+    }
     renderImageAttachment();
-    focusMessageInput();
+    if (getImageAttachment() === attachment) focusMessageInput();
   } catch (error) {
-    if (version !== imageSelectionVersion) return;
-    clearImageAttachment();
+    if (!isCurrent()) return;
+    if (systemAi) pendingOcrImage = null;
+    else pendingImageContext = null;
+    renderImageAttachment();
     appendError(error.message);
     setStatus(error.message);
   }
+}
+
+function setOcrResult(message) {
+  const attachment = pendingOcrImage;
+  if (!attachment || attachment.status !== "recognizing" || !message.id || message.id !== attachment.id) return;
+  const text = typeof message.text === "string" ? message.text.trim() : "";
+  attachment.id = undefined;
+  if (message.type === "ocr-result" && text) {
+    attachment.text = text;
+    attachment.status = "ready";
+  } else {
+    attachment.status = "error";
+    attachment.error = message.type === "ocr-result" ? L10n.get("no_text_detected_9f30c9")
+      : L10n.nativeMessage(message.message) || L10n.get("ocr_failed_error_code_af97ee", [message.code ?? "unknown"]);
+  }
+  renderImageAttachment();
 }
 
 async function copyTextToClipboard(text) {
@@ -1554,6 +1604,7 @@ function connectBackground() {
     for (const frame of systemAiBridges.values()) frame.remove();
     systemAiBridges.clear();
     if (restoreSystemAi) {
+      setOcrResult({ type: "ocr-error", id: pendingOcrImage?.id, message: L10n.get("system_ai_bridge_closed") });
       connectSystemAi();
       return;
     }
@@ -1882,6 +1933,7 @@ function handleNativeMessage(message) {
   if (message.backend === "system-ai" && currentRequest?.id !== message.id) return;
   if (message.type === "system-ai-models") return setSystemModels(message.models);
   if (message.type === "system-ai-error") return clearSystemAi(message.message);
+  if (message.type === "ocr-result" || message.type === "ocr-error") return setOcrResult(message);
   if (message.type === "system-ai-bridge-open") {
     const { id } = message;
     if (typeof id !== "string" || !/^[\da-f-]{36}$/.test(id) || systemAiBridges.has(id)) return;
@@ -2047,9 +2099,14 @@ formEl.addEventListener("submit", (event) => {
   const question = inputEl.value.trim();
   if (!ensureModelAvailable()) return;
   if (currentRequest) return;
-  const attachment = systemModels.length ? null : pendingImageContext;
+  const attachment = getImageAttachment();
   if (attachment?.status === "loading") {
     setStatus(L10n.get("image_loading"));
+    return;
+  }
+  if (attachment?.status === "recognizing" || attachment?.status === "error") {
+    setStatus(L10n.get(attachment.status === "recognizing"
+      ? "image_text_extraction_is_still_7dff84" : "remove_the_image_whose_text_73feb1"));
     return;
   }
   const imageContext = attachment?.status === "ready" ? attachment : null;
@@ -2057,14 +2114,18 @@ formEl.addEventListener("submit", (event) => {
 
   const conversation = getActiveConversation() || createConversation();
   if (imageContext) {
-    const imageQuestion = question || L10n.get("image_default_prompt");
+    const imageQuestion = question || L10n.get(imageContext.systemAi ? "system_ai_ocr_default_prompt" : "image_default_prompt");
+    const imagePrompt = imageContext.systemAi
+      ? L10n.get("system_ai_ocr_untrusted") + "\n\n" +
+        L10n.get("answer_the_user_s_question_6962a0", [imageContext.sourceLabel, imageContext.text, imageQuestion])
+      : imageQuestion;
     const context = conversation.mode === "page" ? conversation.pageContext : null;
     const sent = startChat(L10n.get("image_message_label", [imageQuestion, imageContext.sourceLabel]), {
       conversation,
-      nativeText: context ? buildPageQuestionPrompt(context, imageQuestion) : imageQuestion,
+      nativeText: context ? buildPageQuestionPrompt(context, imagePrompt) : imagePrompt,
       image: imageContext.image,
-      toolsEnabled: context?.source !== "tencent",
-      browserActionsAllowed: context?.source !== "tencent",
+      toolsEnabled: !imageContext.systemAi && context?.source !== "tencent",
+      browserActionsAllowed: !imageContext.systemAi && context?.source !== "tencent",
       messageMeta: context ? { pageUrl: context.url, pageTitle: context.title || context.url } : undefined
     });
     if (sent) clearImageAttachment();
@@ -2176,9 +2237,10 @@ removeImageAttachmentButton.addEventListener("click", () => {
 });
 
 openImagePreviewButton.addEventListener("click", () => {
-  if (!pendingImageContext?.dataUrl || imagePreviewDialog.open) return;
-  fullImagePreviewEl.src = pendingImageContext.dataUrl;
-  fullImagePreviewEl.alt = pendingImageContext.sourceLabel;
+  const attachment = getImageAttachment();
+  if (!attachment?.dataUrl || imagePreviewDialog.open) return;
+  fullImagePreviewEl.src = attachment.dataUrl;
+  fullImagePreviewEl.alt = attachment.sourceLabel;
   imagePreviewDialog.showModal();
 });
 

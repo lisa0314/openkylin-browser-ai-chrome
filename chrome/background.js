@@ -366,6 +366,14 @@ chrome.runtime.onConnect.addListener(port => {
       systemAi.disconnect();
       return;
     }
+    if (message.type === "system-ai-ocr") {
+      void keepWorkerAlive(() => systemAi.ocr(message)).catch(console.error);
+      return;
+    }
+    if (message.type === "system-ai-ocr-cancel") {
+      if (typeof message.id === "string" && message.id) systemAi.cancelOcr(message.id);
+      return;
+    }
     if (message.type === "chat" && message.backend === "system-ai") {
       systemAi.chat({ ...message, browserWindowId: panel.windowId });
       return;

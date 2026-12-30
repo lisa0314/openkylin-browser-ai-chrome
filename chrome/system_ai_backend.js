@@ -94,6 +94,57 @@ class SystemAiBackend {
     }
   }
 
+  ocr({ id, image }) {
+    if (typeof id !== "string" || !id) return;
+    if (!this.host || !this.models.size) {
+      this.panel.postMessage({ type: "ocr-error", id, message: L10n.get("system_ai_disconnected") });
+      return;
+    }
+    const maxEncodedSize = 4 * Math.ceil(5 * 1024 * 1024 / 3);
+    if (!["image/png", "image/jpeg", "image/webp", "image/gif"].includes(image?.mimeType) ||
+        typeof image?.base64 !== "string" || !image.base64 || image.base64.length > maxEncodedSize) {
+      this.panel.postMessage({ type: "ocr-error", id, message: L10n.get("cloud_image_invalid") });
+      return;
+    }
+
+    this.cancelOcr();
+    // OCR gets its own host connection so removing an image can stop recognition
+    // without disconnecting the selected system model or interrupting chat.
+    return new Promise(resolve => {
+      const request = { id, resolve };
+      this.ocrRequest = request;
+      const finish = message => {
+        if (this.ocrRequest !== request) return;
+        this.cancelOcr();
+        this.panel.postMessage(message);
+      };
+      const fail = message => finish({ type: "ocr-error", id, message });
+      try {
+        const host = request.host = this.openHost();
+        host.onMessage.addListener(message => {
+          if (message?.id === id && ["ocr-result", "ocr-error"].includes(message.type)) finish(message);
+        });
+        host.onDisconnect.addListener((_, bridgeError) => {
+          const error = chrome.runtime.lastError;
+          fail(L10n.get("system_ai_unavailable", [bridgeError?.message || error?.message || ""]));
+        });
+        request.timer = setTimeout(() => fail(L10n.get("system_ai_ocr_timeout")), 60000);
+        host.postMessage({ type: "ocr", id, imageMimeType: image.mimeType, imageBase64: image.base64 });
+      } catch (error) {
+        fail(L10n.get("system_ai_unavailable", [error.message]));
+      }
+    });
+  }
+
+  cancelOcr(id) {
+    const request = this.ocrRequest;
+    if (!request || (id && id !== request.id)) return;
+    this.ocrRequest = null;
+    clearTimeout(request.timer);
+    request.host?.disconnect();
+    request.resolve();
+  }
+
   receive(message) {
     if (!message || typeof message.type !== "string") return;
     if (this.discoveryTimer) {
@@ -253,6 +304,7 @@ class SystemAiBackend {
   }
 
   disconnect() {
+    this.cancelOcr();
     clearTimeout(this.discoveryTimer);
     clearTimeout(this.stopTimer);
     this.discoveryTimer = null;
