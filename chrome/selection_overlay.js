@@ -265,6 +265,45 @@
     };
   }
 
+  function extractKnowledgePage() {
+    const root = document.querySelector("main, [role='main']") || document.body;
+    if (!root) return { ok: false };
+    const excluded = "script, style, template, noscript, form, input, select, textarea, button, [contenteditable], [role='textbox'], [hidden], [inert], [aria-hidden='true']";
+    function skip(element) {
+      if (element.matches(excluded)) return true;
+      const style = window.getComputedStyle(element);
+      return style.display === "none" || style.visibility === "hidden" ||
+        style.visibility === "collapse" || style.opacity === "0";
+    }
+    for (let ancestor = root; ancestor; ancestor = ancestor.parentElement) {
+      if (skip(ancestor)) return { ok: false };
+    }
+    const walker = document.createTreeWalker(root, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT, node => {
+      if (node.nodeType === Node.TEXT_NODE) {
+        return node.nodeValue.trim() ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_SKIP;
+      }
+      return skip(node) ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_SKIP;
+    });
+    let text = "";
+    let truncated = false;
+    for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+      const line = (text ? "\n" : "") + node.nodeValue.trim().replace(/\s+/g, " ");
+      const remaining = MAX_PAGE_TEXT_LENGTH - text.length;
+      if (line.length > remaining) {
+        text += line.slice(0, remaining).replace(/[\uD800-\uDBFF]$/, "");
+        truncated = true;
+        break;
+      }
+      text += line;
+    }
+    text = text.trim();
+    if (!text) return { ok: false };
+    return {
+      ok: true, title: document.title.trim().slice(0, 250).replace(/[\uD800-\uDBFF]$/, ""), url: location.href,
+      text, truncated
+    };
+  }
+
   function escapeHtml(value) {
     return String(value || "")
       .replace(/&/g, "&amp;")
@@ -527,6 +566,11 @@
       }
       return false;
     }
+    if (message?.type === "extract-knowledge-page" && sender.id === runtime.id && window === window.top) {
+      sendResponse(extractKnowledgePage());
+      return false;
+    }
+
     if (message?.type === "extract-page-content") {
       sendResponse(extractPageContent());
       return false;

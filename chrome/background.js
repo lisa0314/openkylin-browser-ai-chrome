@@ -1,6 +1,7 @@
 importScripts(
   "i18n.js", "tencent_docs.js", "browser_tab_tools.js", "model_store.js", "openai_client.js",
-  "cloud_tools.js", "cloud_backend.js", "system_ai_transport.js", "research_task.js", "system_ai_backend.js"
+  "cloud_tools.js", "cloud_backend.js", "system_ai_transport.js", "research_task.js", "system_ai_backend.js",
+  "web_knowledge.js"
 );
 
 const browserTabTools = new BrowserTabTools(chrome);
@@ -270,21 +271,8 @@ async function getActivePageContent(windowId, tencentTarget) {
   if (tencentPage) {
     if (tab.incognito) throw new Error("private");
     const target = pageTarget(tab);
-    assertPageTarget(tab, target);
     try {
-      const result = await keepWorkerAlive(() => TencentDocs.readPage(tencentPage, tab.title));
-      const current = await queryActiveTab(windowId);
-      if (!current || current.incognito) throw new Error(current?.incognito ? "private" : "page_changed");
-      assertPageTarget(current, target);
-      const documentTitle = tab.title || L10n.get("untitled_page_8efeaa");
-      return {
-        ok: true,
-        ...result,
-        title: (result.title ? `${documentTitle} · ${result.title}` : documentTitle)
-          .slice(0, 250).replace(/[\uD800-\uDBFF]$/, ""),
-        url: tencentPage.url,
-        source: "tencent"
-      };
+      return { ok: true, ...await keepWorkerAlive(() => readTencentPage(tab, tencentPage)) };
     } catch (error) {
       return pageReadFailure(error, target);
     }
@@ -312,6 +300,22 @@ function assertPageTarget(tab, target) {
   if (target && (tab.id !== target.tabId || (tab.pendingUrl || tab.url) !== target.sourceUrl)) {
     throw new Error("page_changed");
   }
+}
+
+async function readTencentPage(tab, page, sheetId) {
+  const target = pageTarget(tab);
+  assertPageTarget(tab, target);
+  const result = await TencentDocs.readPage(page, tab.title, sheetId);
+  const current = await queryActiveTab(tab.windowId);
+  if (!current || current.incognito) throw new Error(current?.incognito ? "private" : "page_changed");
+  assertPageTarget(current, target);
+  const title = tab.title || L10n.get("untitled_page_8efeaa");
+  return {
+    ...result,
+    title: (result.title ? `${title} · ${result.title}` : title).slice(0, 250).replace(/[\uD800-\uDBFF]$/, ""),
+    url: page.url,
+    source: "tencent"
+  };
 }
 
 function pageReadFailure(error, tencentTarget) {
@@ -372,6 +376,10 @@ chrome.runtime.onConnect.addListener(port => {
     }
     if (message.type === "system-ai-ocr-cancel") {
       if (typeof message.id === "string" && message.id) systemAi.cancelOcr(message.id);
+      return;
+    }
+    if (message.type === "knowledge-request") {
+      void dispatchKnowledgeRequest(message, port, panel);
       return;
     }
     if (message.type === "chat" && message.backend === "system-ai") {

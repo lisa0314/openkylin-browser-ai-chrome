@@ -2208,5 +2208,158 @@
   },
   "research_report_limit": {
     "message": "Report generation reached its time limit. Resume the task to try again with the saved excerpts."
+  },
+  "kb_title": {
+    "message": "Web knowledge base"
+  },
+  "kb_query": {
+    "message": "Search saved pages"
+  },
+  "kb_search": {
+    "message": "Search"
+  },
+  "kb_search_notice": {
+    "message": "Your search terms may be sent to a cloud model to help find relevant content."
+  },
+  "kb_add_current": {
+    "message": "Add current page"
+  },
+  "kb_list": {
+    "message": "View all"
+  },
+  "kb_preview_notice": {
+    "message": "Confirm to save and index the text below in the system knowledge base service."
+  },
+  "kb_truncated": {
+    "message": "Only the text shown here will be saved."
+  },
+  "kb_page_text": {
+    "message": "Page text"
+  },
+  "kb_back": {
+    "message": "Back"
+  },
+  "kb_save": {
+    "message": "Save page"
+  },
+  "kb_empty": {
+    "message": "No pages saved yet."
+  },
+  "kb_no_results": {
+    "message": "No matching pages found."
+  },
+  "kb_view": {
+    "message": "View"
+  },
+  "kb_delete": {
+    "message": "Delete"
+  },
+  "kb_delete_confirm": {
+    "message": "Delete “$value$” and its index from the web knowledge base?",
+    "placeholders": {
+      "value": {
+        "content": "$1"
+      }
+    }
+  },
+  "kb_working": {
+    "message": "Working…"
+  },
+  "kb_private": {
+    "message": "The web knowledge base is unavailable in private windows."
+  },
+  "kb_page_changed": {
+    "message": "The active page changed. Open the intended page and try again."
+  },
+  "kb_page_unreadable": {
+    "message": "This page has no readable text or Chrome restricts access to it."
+  },
+  "kb_unsupported": {
+    "message": "Install or update the native host with knowledge base support."
+  },
+  "kb_service": {
+    "message": "The system knowledge base service is unavailable."
+  },
+  "kb_busy": {
+    "message": "The knowledge base is busy. Try again shortly."
+  },
+  "kb_storage": {
+    "message": "Could not access the web knowledge base files."
+  },
+  "kb_full": {
+    "message": "The library holds up to 100 pages. Delete a page before adding another."
+  },
+  "kb_indexing": {
+    "message": "Indexing. You can search this page when indexing finishes."
+  },
+  "kb_index_failed": {
+    "message": "Indexing failed. Delete this snapshot and add the page again."
+  },
+  "kb_missing": {
+    "message": "This saved page could not be found."
+  },
+  "kb_invalid": {
+    "message": "The page or query is empty, too long, or invalid."
+  },
+  "kb_search_failed": {
+    "message": "Search failed. Check the system AI service and its connection, then try again."
+  },
+  "kb_delete_failed": {
+    "message": "The knowledge base service could not delete this page index."
+  },
+  "kb_privacy": {
+    "message": "After you confirm, the local Native Host saves the page title, simplified URL and previewed text in the system web knowledge base. Chrome and Firefox profiles under the same system user share that library. The system may send search terms to a cloud model to rewrite the query. You can delete a saved snapshot and its index from the library."
+  },
+  "tencent_select_sheet": {
+    "message": "Choose a sheet to import"
+  },
+  "tencent_preview": {
+    "message": "Preview data"
+  },
+  "tencent_preview_rows": {
+    "message": "$arg1$ rows in this preview",
+    "placeholders": {
+      "arg1": {
+        "content": "$1"
+      }
+    }
+  },
+  "tencent_preview_rows_total": {
+    "message": "$arg1$ of $arg2$ rows in this preview",
+    "placeholders": {
+      "arg1": {
+        "content": "$1"
+      },
+      "arg2": {
+        "content": "$2"
+      }
+    }
+  },
+  "kb_document_format": {
+    "message": "The file format is not supported. The document could not be indexed."
+  },
+  "kb_document_too_large": {
+    "message": "The document exceeds the knowledge base service’s size limit and could not be indexed."
+  },
+  "kb_document_access_denied": {
+    "message": "The knowledge base service cannot read the document file. Check its access permissions."
+  },
+  "kb_document_corrupted": {
+    "message": "The document file is corrupted and could not be indexed."
+  },
+  "kb_document_empty": {
+    "message": "The document is empty and has no content to index."
+  },
+  "kb_document_missing": {
+    "message": "The knowledge base service could not find the document. Import it again."
+  },
+  "kb_document_parse_failed": {
+    "message": "The document could not be parsed. Check its contents and import it again."
+  },
+  "kb_timeout": {
+    "message": "The knowledge base took too long to respond. Check the saved pages before trying again."
+  },
+  "kb_host_disconnected": {
+    "message": "The connection to the web knowledge base was interrupted. Try again."
   }
 }

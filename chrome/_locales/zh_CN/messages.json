@@ -2208,5 +2208,158 @@
   },
   "research_report_limit": {
     "message": "报告生成已达到最长用时。点击「继续任务」可使用已保存的网页摘录重试。"
+  },
+  "kb_title": {
+    "message": "网页知识库"
+  },
+  "kb_query": {
+    "message": "搜索已保存的网页"
+  },
+  "kb_search": {
+    "message": "搜索"
+  },
+  "kb_search_notice": {
+    "message": "搜索词可能发送至云端模型，以帮助查找相关内容。"
+  },
+  "kb_add_current": {
+    "message": "添加当前页面"
+  },
+  "kb_list": {
+    "message": "查看全部"
+  },
+  "kb_preview_notice": {
+    "message": "确认后，以下文字会交给本机知识库服务保存和建索引。"
+  },
+  "kb_truncated": {
+    "message": "正文较长，仅保存预览中的部分。"
+  },
+  "kb_page_text": {
+    "message": "网页正文"
+  },
+  "kb_back": {
+    "message": "返回"
+  },
+  "kb_save": {
+    "message": "确认保存"
+  },
+  "kb_empty": {
+    "message": "还没有保存网页。"
+  },
+  "kb_no_results": {
+    "message": "没有找到匹配的网页。"
+  },
+  "kb_view": {
+    "message": "查看"
+  },
+  "kb_delete": {
+    "message": "删除"
+  },
+  "kb_delete_confirm": {
+    "message": "从网页知识库中删除「$value$」及其索引？",
+    "placeholders": {
+      "value": {
+        "content": "$1"
+      }
+    }
+  },
+  "kb_working": {
+    "message": "正在处理…"
+  },
+  "kb_private": {
+    "message": "隐私窗口中不能使用网页知识库。"
+  },
+  "kb_page_changed": {
+    "message": "当前网页已切换或跳转。请打开目标网页后重试。"
+  },
+  "kb_page_unreadable": {
+    "message": "此网页没有可读正文，或 Chrome 限制访问。"
+  },
+  "kb_unsupported": {
+    "message": "请安装或更新支持知识库的本地宿主。"
+  },
+  "kb_service": {
+    "message": "系统知识库服务不可用。"
+  },
+  "kb_busy": {
+    "message": "知识库正在处理另一项操作，请稍后重试。"
+  },
+  "kb_storage": {
+    "message": "无法访问网页知识库文件。"
+  },
+  "kb_full": {
+    "message": "知识库最多保存 100 个网页。请删除一个网页后再添加。"
+  },
+  "kb_indexing": {
+    "message": "正在建索引，完成后即可搜索。"
+  },
+  "kb_index_failed": {
+    "message": "建索引失败。可以删除这份快照后重新添加。"
+  },
+  "kb_missing": {
+    "message": "没有找到这份网页快照。"
+  },
+  "kb_invalid": {
+    "message": "网页内容或搜索词为空、过长或格式无效。"
+  },
+  "kb_search_failed": {
+    "message": "搜索失败。请检查系统 AI 服务及网络连接后重试。"
+  },
+  "kb_delete_failed": {
+    "message": "系统知识库服务未能删除此网页的索引。"
+  },
+  "kb_privacy": {
+    "message": "你确认后，本机 Native Host 会将网页标题、简化后的网址和预览中的正文保存到系统网页知识库并建立索引。同一系统用户下的 Chrome 和 Firefox 配置文件共享这个知识库。系统可能将搜索词发给云端模型改写。你可以在知识库中删除网页快照及其索引。"
+  },
+  "tencent_select_sheet": {
+    "message": "选择要导入的工作表"
+  },
+  "tencent_preview": {
+    "message": "预览数据"
+  },
+  "tencent_preview_rows": {
+    "message": "预览包含 $arg1$ 行",
+    "placeholders": {
+      "arg1": {
+        "content": "$1"
+      }
+    }
+  },
+  "tencent_preview_rows_total": {
+    "message": "预览包含 $arg1$ 行，共 $arg2$ 行",
+    "placeholders": {
+      "arg1": {
+        "content": "$1"
+      },
+      "arg2": {
+        "content": "$2"
+      }
+    }
+  },
+  "kb_document_format": {
+    "message": "文件格式不支持，无法建立索引。"
+  },
+  "kb_document_too_large": {
+    "message": "文档大小超过知识库服务限制，无法建立索引。"
+  },
+  "kb_document_access_denied": {
+    "message": "知识库服务无法读取文档文件，请检查文件访问权限。"
+  },
+  "kb_document_corrupted": {
+    "message": "文档文件已损坏，无法建立索引。"
+  },
+  "kb_document_empty": {
+    "message": "文档内容为空，没有可建立索引的正文。"
+  },
+  "kb_document_missing": {
+    "message": "知识库服务未找到该文档，请重新导入。"
+  },
+  "kb_document_parse_failed": {
+    "message": "文档解析失败，请检查文档内容后重新导入。"
+  },
+  "kb_timeout": {
+    "message": "知识库响应超时。请先查看已保存的页面，再重试。"
+  },
+  "kb_host_disconnected": {
+    "message": "网页知识库连接中断，请重试。"
   }
 }

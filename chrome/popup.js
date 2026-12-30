@@ -150,6 +150,11 @@ let systemAiPending = false;
 const systemAiBridges = new Map();
 const systemAiButton = document.getElementById("systemAiButton");
 const systemAiStatus = document.getElementById("systemAiStatus");
+let pendingKnowledgeRequest = null;
+const knowledgePanel = createKnowledgePanel({
+  sendRequest: message => requestWithTencentAccess(message, sendKnowledgeRequest),
+  closeWebToolsMenu
+});
 const manifest = chrome.runtime.getManifest();
 const systemAiPermissionDeclared = manifest.optional_permissions?.includes("nativeMessaging") ||
   manifest.permissions?.includes("nativeMessaging");
@@ -618,6 +623,7 @@ function renderSystemAiState(message = "") {
   systemAiButton.setAttribute("aria-checked", String(systemModels.length > 0));
   systemAiStatus.textContent = message;
   systemAiStatus.hidden = !message;
+  knowledgePanel.setEnabled(systemModels.length > 0);
   renderImageAttachment();
 }
 
@@ -1578,6 +1584,7 @@ function sendToNative(message) {
   } catch (error) {
     if (port && backgroundPort === port) {
       backgroundPort = null;
+      settleKnowledgeRequest({ ok: false, error: "host_disconnected" });
       port.disconnect();
     }
     lastNativeSendError = error.message || L10n.get("unknown_send_error_2a7245");
@@ -1600,6 +1607,7 @@ function connectBackground() {
     const error = chrome.runtime.lastError;
     if (backgroundPort !== port) return;
     backgroundPort = null;
+    settleKnowledgeRequest({ ok: false, error: "host_disconnected" });
     const restoreSystemAi = systemAiBridges.size > 0 && systemModels.length > 0 && !currentRequest;
     for (const frame of systemAiBridges.values()) frame.remove();
     systemAiBridges.clear();
@@ -1745,11 +1753,29 @@ async function confirmTencentConnection() {
   return true;
 }
 
-async function requestWithTencentAccess(message) {
-  const response = await sendRuntimeMessage(message);
+async function requestWithTencentAccess(message, send = sendRuntimeMessage) {
+  const response = await send(message);
   if (!["tencent_auth_required", "tencent_site_permission"].includes(response?.errorCode) || !response.tencentTarget) return response;
   if (!await confirmTencentConnection()) throw new Error(L10n.get("tencent_auth_cancelled"));
-  return sendRuntimeMessage({ ...message, tencentTarget: response.tencentTarget });
+  return send({ ...message, tencentTarget: response.tencentTarget });
+}
+
+function sendKnowledgeRequest(request) {
+  if (!systemModels.length) return Promise.resolve({ ok: false, error: "disconnected" });
+  if (pendingKnowledgeRequest) return Promise.resolve({ ok: false, error: "busy" });
+  const id = crypto.randomUUID();
+  return new Promise(resolve => {
+    pendingKnowledgeRequest = { id, resolve };
+    if (!sendToNative({ type: "knowledge-request", id, request })) {
+      settleKnowledgeRequest({ ok: false, error: "host_disconnected" });
+    }
+  });
+}
+
+function settleKnowledgeRequest(result) {
+  const pending = pendingKnowledgeRequest;
+  pendingKnowledgeRequest = null;
+  pending?.resolve(result);
 }
 
 async function getPageContent() {
@@ -1933,6 +1959,10 @@ function handleNativeMessage(message) {
   if (message.backend === "system-ai" && currentRequest?.id !== message.id) return;
   if (message.type === "system-ai-models") return setSystemModels(message.models);
   if (message.type === "system-ai-error") return clearSystemAi(message.message);
+  if (message.type === "knowledge-response") {
+    if (message.id === pendingKnowledgeRequest?.id) settleKnowledgeRequest(message.result);
+    return;
+  }
   if (message.type === "ocr-result" || message.type === "ocr-error") return setOcrResult(message);
   if (message.type === "system-ai-bridge-open") {
     const { id } = message;

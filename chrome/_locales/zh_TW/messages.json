@@ -2208,5 +2208,158 @@
   },
   "research_report_limit": {
     "message": "報告產生已達到最長耗時。點選「繼續任務」可使用已儲存的網頁摘錄重試。"
+  },
+  "kb_title": {
+    "message": "網頁知識庫"
+  },
+  "kb_query": {
+    "message": "搜尋已儲存的網頁"
+  },
+  "kb_search": {
+    "message": "搜尋"
+  },
+  "kb_search_notice": {
+    "message": "搜尋詞可能傳送至雲端模型，以協助尋找相關內容。"
+  },
+  "kb_add_current": {
+    "message": "新增目前頁面"
+  },
+  "kb_list": {
+    "message": "檢視全部"
+  },
+  "kb_preview_notice": {
+    "message": "確認後，以下文字會交給本機知識庫服務儲存和建立索引。"
+  },
+  "kb_truncated": {
+    "message": "正文較長，僅儲存預覽中的部分。"
+  },
+  "kb_page_text": {
+    "message": "網頁正文"
+  },
+  "kb_back": {
+    "message": "返回"
+  },
+  "kb_save": {
+    "message": "確認儲存"
+  },
+  "kb_empty": {
+    "message": "尚未儲存網頁。"
+  },
+  "kb_no_results": {
+    "message": "找不到符合的網頁。"
+  },
+  "kb_view": {
+    "message": "檢視"
+  },
+  "kb_delete": {
+    "message": "刪除"
+  },
+  "kb_delete_confirm": {
+    "message": "從網頁知識庫中刪除「$value$」及其索引？",
+    "placeholders": {
+      "value": {
+        "content": "$1"
+      }
+    }
+  },
+  "kb_working": {
+    "message": "正在處理…"
+  },
+  "kb_private": {
+    "message": "隱私視窗中無法使用網頁知識庫。"
+  },
+  "kb_page_changed": {
+    "message": "目前網頁已切換或跳轉。請開啟目標網頁後再試。"
+  },
+  "kb_page_unreadable": {
+    "message": "此網頁沒有可讀的內文，或 Chrome 限制了存取。"
+  },
+  "kb_unsupported": {
+    "message": "請安裝或更新支援知識庫的本機宿主。"
+  },
+  "kb_service": {
+    "message": "系統知識庫服務無法使用。"
+  },
+  "kb_busy": {
+    "message": "知識庫正在處理另一項操作，請稍後再試。"
+  },
+  "kb_storage": {
+    "message": "無法存取網頁知識庫檔案。"
+  },
+  "kb_full": {
+    "message": "知識庫最多儲存 100 個網頁。請刪除一個網頁後再加入。"
+  },
+  "kb_indexing": {
+    "message": "正在建立索引，完成後即可搜尋。"
+  },
+  "kb_index_failed": {
+    "message": "建立索引失敗。可以刪除這份快照後重新加入。"
+  },
+  "kb_missing": {
+    "message": "找不到這份網頁快照。"
+  },
+  "kb_invalid": {
+    "message": "網頁內容或搜尋詞為空白、過長或格式無效。"
+  },
+  "kb_search_failed": {
+    "message": "搜尋失敗。請檢查系統 AI 服務及網路連線後再試。"
+  },
+  "kb_delete_failed": {
+    "message": "系統知識庫服務未能刪除此網頁的索引。"
+  },
+  "kb_privacy": {
+    "message": "你確認後，本機 Native Host 會將網頁標題、簡化後的網址和預覽中的內文儲存至系統網頁知識庫並建立索引。同一系統使用者下的 Chrome 和 Firefox 設定檔共用這個知識庫。系統可能將搜尋詞傳送給雲端模型改寫。你可以在知識庫中刪除網頁快照及其索引。"
+  },
+  "tencent_select_sheet": {
+    "message": "選擇要匯入的工作表"
+  },
+  "tencent_preview": {
+    "message": "預覽資料"
+  },
+  "tencent_preview_rows": {
+    "message": "預覽包含 $arg1$ 列",
+    "placeholders": {
+      "arg1": {
+        "content": "$1"
+      }
+    }
+  },
+  "tencent_preview_rows_total": {
+    "message": "預覽包含 $arg1$ 列，共 $arg2$ 列",
+    "placeholders": {
+      "arg1": {
+        "content": "$1"
+      },
+      "arg2": {
+        "content": "$2"
+      }
+    }
+  },
+  "kb_document_format": {
+    "message": "不支援此檔案格式，無法建立索引。"
+  },
+  "kb_document_too_large": {
+    "message": "文件大小超過知識庫服務限制，無法建立索引。"
+  },
+  "kb_document_access_denied": {
+    "message": "知識庫服務無法讀取文件檔案，請檢查檔案存取權限。"
+  },
+  "kb_document_corrupted": {
+    "message": "文件檔案已損毀，無法建立索引。"
+  },
+  "kb_document_empty": {
+    "message": "文件內容為空，沒有可建立索引的內文。"
+  },
+  "kb_document_missing": {
+    "message": "知識庫服務找不到該文件，請重新匯入。"
+  },
+  "kb_document_parse_failed": {
+    "message": "文件解析失敗，請檢查文件內容後重新匯入。"
+  },
+  "kb_timeout": {
+    "message": "知識庫回應逾時。請先查看已儲存的頁面，再重試。"
+  },
+  "kb_host_disconnected": {
+    "message": "網頁知識庫連線中斷，請重試。"
   }
 }

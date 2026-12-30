@@ -143,6 +143,51 @@
         </div>
       </section>
 
+      <dialog id="knowledgeDialog" class="browser-action-dialog knowledge-dialog" aria-labelledby="knowledgeTitle">
+        <div class="knowledge-header">
+          <h2 id="knowledgeTitle" data-i18n="kb_title">网页知识库</h2>
+          <button id="knowledgeClose" class="secondary top-icon-button" type="button" aria-label="关闭" title="关闭" data-i18n-aria-label="close_3fd47e" data-i18n-title="close_3fd47e">
+            <svg class="button-icon" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M6 6l12 12M18 6L6 18"></path>
+            </svg>
+          </button>
+        </div>
+        <section id="knowledgeLibrary">
+          <form id="knowledgeSearch">
+            <input type="search" id="knowledgeQuery" maxlength="300" required
+              data-i18n-aria-label="kb_query" data-i18n-placeholder="kb_query" aria-describedby="knowledgeSearchNotice">
+            <button type="submit" data-i18n="kb_search">搜索</button>
+          </form>
+          <p id="knowledgeSearchNotice" data-i18n="kb_search_notice">搜索词可能发送至云端模型，以帮助查找相关内容。</p>
+          <div class="knowledge-actions">
+            <button id="knowledgeCapture" class="secondary" type="button" data-i18n="kb_add_current">添加当前页面</button>
+            <button id="knowledgeBrowse" class="secondary" type="button" data-i18n="kb_list">查看全部</button>
+          </div>
+          <ul id="knowledgeEntries" class="knowledge-entries"></ul>
+        </section>
+        <form id="knowledgeTencentSheet" class="knowledge-sheet" hidden>
+          <label for="knowledgeTencentSelect" data-i18n="tencent_select_sheet">选择要导入的工作表</label>
+          <select id="knowledgeTencentSelect" required></select>
+          <div class="knowledge-actions">
+            <button id="knowledgeTencentBack" class="secondary" type="button" data-i18n="kb_back">返回</button>
+            <button type="submit" data-i18n="tencent_preview">预览数据</button>
+          </div>
+        </form>
+        <section id="knowledgePreview" class="knowledge-preview" hidden>
+          <h3 id="knowledgePageTitle"></h3>
+          <p id="knowledgePageUrl"></p>
+          <p id="knowledgePageRows" hidden></p>
+          <p id="knowledgePreviewNotice" data-i18n="kb_preview_notice">确认后，以下文字会交给本机知识库服务保存和建索引。</p>
+          <p id="knowledgeTruncated" data-i18n="kb_truncated" hidden>正文较长，仅保存预览中的部分。</p>
+          <pre id="knowledgePageText" tabindex="0" data-i18n-aria-label="kb_page_text"></pre>
+          <div class="knowledge-actions">
+            <button id="knowledgeBack" class="secondary" type="button" data-i18n="kb_back">返回</button>
+            <button id="knowledgeSave" type="button" data-i18n="kb_save">确认保存</button>
+          </div>
+        </section>
+        <p id="knowledgeStatus" role="status" aria-live="polite"></p>
+      </dialog>
+
       <dialog id="researchDialog" class="workflow-panel research-dialog" aria-labelledby="researchTitle">
         <div class="workflow-header">
           <h2 id="researchTitle" data-i18n="research_title">网页调研</h2>
@@ -256,6 +301,8 @@
             <div id="webToolsMenu" class="web-tools-menu" hidden>
               <button id="summarizePageButton" class="menu-button" type="button"><span data-i18n="summarize_this_page_b8f694">总结此网页</span></button>
               <button id="chatPageButton" class="menu-button" type="button"><span data-i18n="chat_with_this_page_679fe4">和此网页对话</span></button>
+              <button id="openKnowledgeButton" class="menu-button" type="button" aria-haspopup="dialog"
+                aria-controls="knowledgeDialog" data-i18n="kb_title" hidden>网页知识库</button>
             </div>
           </div>
           <button id="newConversationButton" class="secondary top-icon-button" type="button" aria-label="新建对话" title="新建对话" data-i18n-aria-label="new_conversation_6897a8" data-i18n-title="new_conversation_6897a8">
@@ -335,6 +382,7 @@
     <script src="dialogs.js"></script>
     <script src="model_settings.js"></script>
     <script src="research_panel.js"></script>
+    <script src="knowledge_panel.js"></script>
     <script src="popup.js"></script>
   </body>
 </html>
