@@ -1438,7 +1438,7 @@
     "message": "Bookmark permission is optional and is requested when you first choose to bookmark a page. It allows reading and modifying bookmarks. This extension uses it to check for duplicates, create or reuse a named folder under Other Bookmarks, and add bookmarks; it provides no tools to delete, move or rename existing bookmarks. Declining does not affect other features. You can revoke permission in Chrome’s extensions page. Chrome manages created bookmarks and folders, and uninstalling the extension does not delete them."
   },
   "extension_description": {
-    "message": "By the openKylin team - page-context chat, selection translation, image Q&A, tabs and Tencent Docs, on any OpenAI-compatible model."
+    "message": "Page summaries, Q&A, research, knowledge base, translation, tabs, Tencent Docs. OpenAI-compatible models, optional openKylin KART."
   },
   "native_diagnostic_0": {
     "message": "Could not initialize local GenAI session: $arg1$. Check that the genai-nlp service is running and the model is installed. Error code: $arg2$",
