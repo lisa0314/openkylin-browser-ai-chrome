@@ -1,14 +1,20 @@
-function createKnowledgePanel({ sendRequest, closeWebToolsMenu }) {
+function createKnowledgePanel({ sendRequest, getModelId, closeWebToolsMenu }) {
   const element = id => document.getElementById(id);
   const dialog = element("knowledgeDialog");
   const library = element("knowledgeLibrary");
   const preview = element("knowledgePreview");
   const list = element("knowledgeEntries");
   const form = element("knowledgeSearch");
+  const queryInput = element("knowledgeQuery");
+  const askButton = element("knowledgeAsk");
+  const searchNotice = element("knowledgeSearchNotice");
   const sheetForm = element("knowledgeTencentSheet");
   const sheetSelect = element("knowledgeTencentSelect");
   const status = element("knowledgeStatus");
   const openButton = element("openKnowledgeButton");
+  const answerSection = element("knowledgeAnswer");
+  let mode;
+  let composingQuery = false;
   let snapshot = null;
   let sheetTarget = null;
   let busy = false;
@@ -16,6 +22,17 @@ function createKnowledgePanel({ sendRequest, closeWebToolsMenu }) {
   // null: only the latest saved page, if any; empty string: all pages; otherwise: search results.
   let listingQuery = null;
   let savedEntryId = "";
+
+  function setAskMode(selected) {
+    askButton.setAttribute("aria-pressed", String(selected));
+    const queryLabel = L10n.get(selected ? "kb_question_input" : "kb_query");
+    queryInput.placeholder = queryLabel;
+    queryInput.setAttribute("aria-label", queryLabel);
+    const notice = selected
+      ? (mode === "local" ? "kb_local_question_notice" : "kb_system_question_notice")
+      : (mode === "local" ? "kb_local_notice" : "kb_search_notice");
+    searchNotice.textContent = L10n.get(notice);
+  }
 
   function showLibrary() {
     snapshot = null;
@@ -25,6 +42,9 @@ function createKnowledgePanel({ sendRequest, closeWebToolsMenu }) {
     sheetForm.hidden = true;
     sheetSelect.replaceChildren();
     library.hidden = false;
+    answerSection.hidden = true;
+    element("knowledgeAnswerText").replaceChildren();
+    element("knowledgeAnswerSources").replaceChildren();
   }
 
   function showPreview(page, pendingSave) {
@@ -135,11 +155,12 @@ function createKnowledgePanel({ sendRequest, closeWebToolsMenu }) {
     document_empty: "kb_document_empty", document_missing: "kb_document_missing",
     document_parse_failed: "kb_document_parse_failed",
     missing: "kb_missing", invalid: "kb_invalid", search_failed: "kb_search_failed", delete_failed: "kb_delete_failed",
-    timeout: "kb_timeout", disconnected: "system_ai_disconnected", host_disconnected: "kb_host_disconnected"
+    timeout: "kb_timeout", disconnected: "system_ai_disconnected", host_disconnected: "kb_host_disconnected",
+    no_results: "kb_no_results", answer_failed: "kb_answer_failed", answer_timeout: "cloud_timeout"
   };
 
   async function request(type, fields = {}) {
-    const result = await sendRequest({ type, ...fields });
+    const result = await sendRequest({ type, ...fields }, mode);
     if (!result?.ok) {
       throw new Error(result?.errorCode ? result.error : L10n.get(errorKeys[result?.error] || "kb_service"));
     }
@@ -188,6 +209,40 @@ function createKnowledgePanel({ sendRequest, closeWebToolsMenu }) {
     showEntries(query === null ? entries.filter(page => page.id === savedEntryId) : entries);
   }
 
+  function showAnswer({ answer, sources }) {
+    showLibrary();
+    listingQuery = null;
+    list.replaceChildren();
+    const answerText = element("knowledgeAnswerText");
+    const sourcesList = element("knowledgeAnswerSources");
+    const sourceLinks = new Map();
+    for (const source of sources) {
+      if (!/^https?:\/\//i.test(source.url)) continue;
+      const link = document.createElement("a");
+      link.href = source.url;
+      link.target = "_blank";
+      link.rel = "noopener noreferrer";
+      link.textContent = source.title;
+      const item = document.createElement("li");
+      item.value = source.number;
+      item.append(link);
+      sourcesList.append(item);
+      sourceLinks.set(String(source.number), link);
+    }
+    for (const part of answer.split(/(\[\d+\])/)) {
+      const sourceLink = /^\[(\d+)\]$/.test(part) && sourceLinks.get(part.slice(1, -1));
+      if (sourceLink) {
+        const link = sourceLink.cloneNode();
+        link.textContent = part;
+        link.title = sourceLink.textContent;
+        answerText.append(link);
+      } else {
+        answerText.append(part);
+      }
+    }
+    answerSection.hidden = false;
+  }
+
   async function view(documentId) {
     await perform(async () => {
       const { entries } = await request("kb-view", { documentId });
@@ -209,22 +264,27 @@ function createKnowledgePanel({ sendRequest, closeWebToolsMenu }) {
     });
   }
 
-  openButton.addEventListener("click", () => {
-    if (openButton.hidden || dialog.open) return;
-    closeWebToolsMenu();
-    showLibrary();
-    status.textContent = "";
-    dialog.showModal();
-  });
-  element("knowledgeClose").addEventListener("click", () => dialog.close());
-  dialog.addEventListener("close", () => {
+  function resetLibrary() {
     clearTimeout(poll);
     showLibrary();
     list.replaceChildren();
     listingQuery = null;
     savedEntryId = "";
     status.textContent = "";
-    element("knowledgeQuery").value = "";
+    queryInput.value = "";
+    composingQuery = false;
+    setAskMode(false);
+  }
+
+  openButton.addEventListener("click", () => {
+    if (openButton.hidden || dialog.open) return;
+    closeWebToolsMenu();
+    resetLibrary();
+    dialog.showModal();
+  });
+  element("knowledgeClose").addEventListener("click", () => dialog.close());
+  dialog.addEventListener("close", () => {
+    if (!dialog.open) resetLibrary();
   });
   element("knowledgeCapture").addEventListener("click", () => {
     void perform(async () => {
@@ -261,7 +321,7 @@ function createKnowledgePanel({ sendRequest, closeWebToolsMenu }) {
   });
   element("knowledgeBack").addEventListener("click", () => { void perform(browse); });
   element("knowledgeBrowse").addEventListener("click", () => {
-    element("knowledgeQuery").value = "";
+    queryInput.value = "";
     void perform(() => browse(""));
   });
   element("knowledgeSave").addEventListener("click", () => {
@@ -271,20 +331,39 @@ function createKnowledgePanel({ sendRequest, closeWebToolsMenu }) {
       if (!dialog.open) return;
       savedEntryId = entries[0]?.id || "";
       listingQuery = null;
-      element("knowledgeQuery").value = "";
+      queryInput.value = "";
       showEntries(entries);
     });
   });
+  askButton.addEventListener("click", () => {
+    setAskMode(askButton.getAttribute("aria-pressed") !== "true");
+  });
+  queryInput.addEventListener("compositionstart", () => { composingQuery = true; });
+  queryInput.addEventListener("compositionend", () => { composingQuery = false; });
   form.addEventListener("submit", event => {
     event.preventDefault();
-    const text = element("knowledgeQuery").value.trim();
-    if (!text) return;
-    void perform(() => browse(text));
+    const text = queryInput.value.trim();
+    if (!text || composingQuery) return;
+    if (askButton.getAttribute("aria-pressed") !== "true") {
+      void perform(() => browse(text));
+      return;
+    }
+    void perform(async () => {
+      answerSection.hidden = true;
+      const result = await request("kb-ask", { text, modelId: getModelId() });
+      if (dialog.open) showAnswer(result);
+    });
   });
   return {
-    setEnabled(enabled) {
-      openButton.hidden = !enabled;
-      if (!enabled && dialog.open) dialog.close();
+    setMode(nextMode) {
+      if (mode === nextMode) return;
+      if (dialog.open) dialog.close();
+      mode = nextMode;
+      const local = mode === "local";
+      openButton.hidden = false;
+      element("knowledgeTitle").textContent = L10n.get(local ? "kb_local_title" : "kb_title");
+      setAskMode(false);
+      element("knowledgePreviewNotice").textContent = L10n.get(local ? "kb_local_preview" : "kb_preview_notice");
     }
   };
 }

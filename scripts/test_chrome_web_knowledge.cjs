@@ -12,7 +12,8 @@ function fixture() {
   let privateWindow = false;
   let extraction;
   const context = {
-    URL, setTimeout, clearTimeout,
+    URL, AbortController, setTimeout, clearTimeout,
+    browserTabTools: {},
     keepWorkerAlive: task => task(),
     L10n: { get: key => key },
     chrome: {
@@ -48,7 +49,8 @@ function fixture() {
     "\n({ handleWebKnowledge, dispatchKnowledgeRequest })", context);
   return {
     panel, opened, page, context,
-    request: (type, fields) => handleWebKnowledge({ type, ...fields }, {}, panel),
+    request: (type, fields) => handleWebKnowledge({ type, ...fields },
+      { onDisconnect: { addListener() {}, removeListener() {} } }, panel),
     dispatch: (message, port) => dispatchKnowledgeRequest(message, port, panel),
     setActive(tab) { current = tab; },
     setPrivate() { privateWindow = true; },
@@ -67,6 +69,42 @@ test("a real sidebar port can receive a knowledge reply without document metadat
   await state.dispatch({ id: "unknown", request: { type: "chat" } }, sidebar);
   assert.equal(messages.length, 1);
   assert.equal(state.opened.length, 0);
+});
+
+test("system knowledge answers search first and cite the retrieved pages through the selected system model", async () => {
+  const state = fixture();
+  let calls = 0;
+  state.context.SystemAiBackend = {
+    async complete(modelId, prompt) {
+      calls += 1;
+      assert.equal(modelId, "system-model");
+      const userMessage = JSON.parse(prompt.split("\n\n").at(-1));
+      assert.equal(userMessage.question, "Where does the train leave from?");
+      assert.equal(userMessage.sources.length, 5);
+      assert.match(userMessage.sources[0].excerpt, /Platform four/);
+      assert.equal(userMessage.sources[0].excerpt.length, 700);
+      assert.equal(userMessage.sources[0].url, undefined);
+      return { content: "Platform four. [1]" };
+    }
+  };
+  const payload = { modelId: "system-model", text: "Where does the train leave from?" };
+  const noMatch = state.request("kb-ask", payload);
+  await new Promise(setImmediate);
+  state.opened[0].receive({ type: "kb-result", ok: true, entries: [] });
+  assert.equal((await noMatch).error, "no_results");
+  assert.equal(calls, 0);
+
+  const answered = state.request("kb-ask", payload);
+  await new Promise(setImmediate);
+  assert.deepEqual({ ...state.opened[1].command }, { type: "kb-search", text: payload.text });
+  const entries = Array.from({ length: 6 }, (_, index) => ({
+    title: `Schedule ${index}`, url: `https://example.test/schedule/${index}`, text: "Platform four. ".repeat(80)
+  }));
+  state.opened[1].receive({ type: "kb-result", ok: true, entries });
+  const response = await answered;
+  assert.equal(response.answer, "Platform four. [1]");
+  assert.deepEqual({ ...response.sources[0] }, { number: 1, title: entries[0].title, url: entries[0].url });
+  assert.equal(calls, 1);
 });
 
 test("knowledge requests require system AI and stay out of private windows", async () => {

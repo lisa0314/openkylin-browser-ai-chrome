@@ -2308,7 +2308,7 @@
     "message": "系统知识库服务未能删除此网页的索引。"
   },
   "kb_privacy": {
-    "message": "你确认后，本机 Native Host 会将网页标题、简化后的网址和预览中的正文保存到系统网页知识库并建立索引。同一系统用户下的 Chrome 和 Firefox 配置文件共享这个知识库。系统可能将搜索词发给云端模型改写。你可以在知识库中删除网页快照及其索引。"
+    "message": "你确认后，本机 Native Host 会将网页标题、简化后的网址和预览中的正文保存到系统网页知识库并建立索引。同一系统用户下的 Chrome 和 Firefox 配置文件共享这个知识库。系统可能将搜索词发给云端模型改写。你可以在知识库中删除网页快照及其索引。 向系统知识库提问时，当前所选系统模型会收到问题、命中片段及网页标题。"
   },
   "tencent_select_sheet": {
     "message": "选择要导入的工作表"
@@ -2361,5 +2361,35 @@
   },
   "kb_host_disconnected": {
     "message": "网页知识库连接中断，请重试。"
+  },
+  "kb_local_title": {
+    "message": "Chrome 本地知识库"
+  },
+  "kb_question_input": {
+    "message": "输入问题"
+  },
+  "kb_ask": {
+    "message": "向知识库提问"
+  },
+  "kb_answer": {
+    "message": "知识库回答"
+  },
+  "kb_local_notice": {
+    "message": "关键词搜索在本机完成。"
+  },
+  "kb_local_question_notice": {
+    "message": "点击「搜索」后，问题和命中片段会发送给当前所选模型。"
+  },
+  "kb_system_question_notice": {
+    "message": "点击「搜索」后，系统会检索知识库，并将问题和命中片段发送给当前所选的系统模型。"
+  },
+  "kb_answer_failed": {
+    "message": "系统模型没有返回知识库回答。"
+  },
+  "kb_local_preview": {
+    "message": "确认后，以下正文会保存在当前 Chrome 配置文件中。"
+  },
+  "kb_local_privacy": {
+    "message": "使用自定义模型时，知识库会将网页标题、简化后的网址和预览正文保存到当前 Chrome 配置文件。关键词搜索在本机完成。向知识库提问时，当前所选模型会收到问题、命中片段及网页标题。你可以在知识库中删除已保存的网页。"
   }
 }

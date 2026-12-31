@@ -2308,7 +2308,7 @@
     "message": "系統知識庫服務未能刪除此網頁的索引。"
   },
   "kb_privacy": {
-    "message": "你確認後，本機 Native Host 會將網頁標題、簡化後的網址和預覽中的內文儲存至系統網頁知識庫並建立索引。同一系統使用者下的 Chrome 和 Firefox 設定檔共用這個知識庫。系統可能將搜尋詞傳送給雲端模型改寫。你可以在知識庫中刪除網頁快照及其索引。"
+    "message": "你確認後，本機 Native Host 會將網頁標題、簡化後的網址和預覽中的內文儲存至系統網頁知識庫並建立索引。同一系統使用者下的 Chrome 和 Firefox 設定檔共用這個知識庫。系統可能將搜尋詞傳送給雲端模型改寫。你可以在知識庫中刪除網頁快照及其索引。 向系統知識庫提問時，目前選取的系統模型會收到問題、符合的片段與網頁標題。"
   },
   "tencent_select_sheet": {
     "message": "選擇要匯入的工作表"
@@ -2361,5 +2361,35 @@
   },
   "kb_host_disconnected": {
     "message": "網頁知識庫連線中斷，請重試。"
+  },
+  "kb_local_title": {
+    "message": "Chrome 本機知識庫"
+  },
+  "kb_question_input": {
+    "message": "輸入問題"
+  },
+  "kb_ask": {
+    "message": "向知識庫提問"
+  },
+  "kb_answer": {
+    "message": "知識庫回答"
+  },
+  "kb_local_notice": {
+    "message": "關鍵字搜尋在本機完成。"
+  },
+  "kb_local_question_notice": {
+    "message": "點擊「搜尋」後，問題和符合的片段會傳送給目前選取的模型。"
+  },
+  "kb_system_question_notice": {
+    "message": "點擊「搜尋」後，系統會搜尋知識庫，並將問題和符合的片段傳送給目前選取的系統模型。"
+  },
+  "kb_answer_failed": {
+    "message": "系統模型沒有傳回知識庫回答。"
+  },
+  "kb_local_preview": {
+    "message": "確認後，以下內文會儲存在目前的 Chrome 設定檔中。"
+  },
+  "kb_local_privacy": {
+    "message": "使用自訂模型時，知識庫會將網頁標題、簡化後的網址與預覽內文儲存在目前的 Chrome 設定檔中。關鍵字搜尋在本機完成。向知識庫提問時，目前選取的模型會收到問題、符合的片段與網頁標題。你可以在知識庫中刪除已儲存的網頁。"
   }
 }

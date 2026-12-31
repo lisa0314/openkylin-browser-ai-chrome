@@ -162,8 +162,16 @@
           <div class="knowledge-actions">
             <button id="knowledgeCapture" class="secondary" type="button" data-i18n="kb_add_current">添加当前页面</button>
             <button id="knowledgeBrowse" class="secondary" type="button" data-i18n="kb_list">查看全部</button>
+            <button id="knowledgeAsk" class="secondary" type="button" aria-pressed="false"
+              data-i18n="kb_ask">向知识库提问</button>
           </div>
           <ul id="knowledgeEntries" class="knowledge-entries"></ul>
+          <section id="knowledgeAnswer" class="knowledge-answer" aria-labelledby="knowledgeAnswerTitle" hidden>
+            <h3 id="knowledgeAnswerTitle" data-i18n="kb_answer">知识库回答</h3>
+            <p id="knowledgeAnswerText" aria-live="polite"></p>
+            <h4 data-i18n="sources_a488e9">来源</h4>
+            <ol id="knowledgeAnswerSources"></ol>
+          </section>
         </section>
         <form id="knowledgeTencentSheet" class="knowledge-sheet" hidden>
           <label for="knowledgeTencentSelect" data-i18n="tencent_select_sheet">选择要导入的工作表</label>

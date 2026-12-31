@@ -152,7 +152,8 @@ const systemAiButton = document.getElementById("systemAiButton");
 const systemAiStatus = document.getElementById("systemAiStatus");
 let pendingKnowledgeRequest = null;
 const knowledgePanel = createKnowledgePanel({
-  sendRequest: message => requestWithTencentAccess(message, sendKnowledgeRequest),
+  sendRequest: (message, mode) => requestWithTencentAccess(message, request => sendKnowledgeRequest(request, mode)),
+  getModelId: () => getSelectedModel()?.name,
   closeWebToolsMenu
 });
 const manifest = chrome.runtime.getManifest();
@@ -623,7 +624,7 @@ function renderSystemAiState(message = "") {
   systemAiButton.setAttribute("aria-checked", String(systemModels.length > 0));
   systemAiStatus.textContent = message;
   systemAiStatus.hidden = !message;
-  knowledgePanel.setEnabled(systemModels.length > 0);
+  knowledgePanel.setMode(systemModels.length ? "system" : "local");
   renderImageAttachment();
 }
 
@@ -1760,13 +1761,14 @@ async function requestWithTencentAccess(message, send = sendRuntimeMessage) {
   return send({ ...message, tencentTarget: response.tencentTarget });
 }
 
-function sendKnowledgeRequest(request) {
-  if (!systemModels.length) return Promise.resolve({ ok: false, error: "disconnected" });
+function sendKnowledgeRequest(request, mode) {
+  const local = mode === "local";
+  if (!local && !systemModels.length) return Promise.resolve({ ok: false, error: "disconnected" });
   if (pendingKnowledgeRequest) return Promise.resolve({ ok: false, error: "busy" });
   const id = crypto.randomUUID();
   return new Promise(resolve => {
     pendingKnowledgeRequest = { id, resolve };
-    if (!sendToNative({ type: "knowledge-request", id, request })) {
+    if (!sendToNative({ type: local ? "local-knowledge-request" : "knowledge-request", id, request })) {
       settleKnowledgeRequest({ ok: false, error: "host_disconnected" });
     }
   });
@@ -2447,6 +2449,7 @@ setSending(false);
 setStatus(L10n.get("connecting_83cd1d"));
 chrome.windows.getCurrent().then(window => {
   browserWindowId = window.id;
+  knowledgePanel.setMode("local");
   refreshSupportedModels({ force: true });
   chrome.runtime.getPlatformInfo().then(({ os }) => {
     if (os !== "linux") return;

@@ -2308,7 +2308,7 @@
     "message": "The knowledge base service could not delete this page index."
   },
   "kb_privacy": {
-    "message": "After you confirm, the local Native Host saves the page title, simplified URL and previewed text in the system web knowledge base. Chrome and Firefox profiles under the same system user share that library. The system may send search terms to a cloud model to rewrite the query. You can delete a saved snapshot and its index from the library."
+    "message": "After you confirm, the local Native Host saves the page title, simplified URL and previewed text in the system web knowledge base. Chrome and Firefox profiles under the same system user share that library. The system may send search terms to a cloud model to rewrite the query. You can delete a saved snapshot and its index from the library. When you ask the system knowledge base a question, the selected system model receives the question and matching excerpts with page titles."
   },
   "tencent_select_sheet": {
     "message": "Choose a sheet to import"
@@ -2361,5 +2361,35 @@
   },
   "kb_host_disconnected": {
     "message": "The connection to the web knowledge base was interrupted. Try again."
+  },
+  "kb_local_title": {
+    "message": "Chrome local knowledge base"
+  },
+  "kb_question_input": {
+    "message": "Enter a question"
+  },
+  "kb_ask": {
+    "message": "Ask the knowledge base"
+  },
+  "kb_answer": {
+    "message": "Knowledge base answer"
+  },
+  "kb_local_notice": {
+    "message": "Keyword searches run locally."
+  },
+  "kb_local_question_notice": {
+    "message": "Select Search to send your question and matching excerpts to the selected model."
+  },
+  "kb_system_question_notice": {
+    "message": "Select Search to look up the question in the system knowledge base. The selected system model receives the question and matching excerpts."
+  },
+  "kb_answer_failed": {
+    "message": "The system model did not return a knowledge base answer."
+  },
+  "kb_local_preview": {
+    "message": "Confirm to save the text below in this Chrome profile."
+  },
+  "kb_local_privacy": {
+    "message": "In custom model mode, the knowledge base saves the page title, simplified URL and previewed text in this Chrome profile. Keyword searches run locally. When you ask a question, the selected model receives your question and matching excerpts with page titles. You can delete saved pages in the knowledge base."
   }
 }

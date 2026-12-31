@@ -1,7 +1,7 @@
 importScripts(
   "i18n.js", "tencent_docs.js", "browser_tab_tools.js", "model_store.js", "openai_client.js",
   "cloud_tools.js", "cloud_backend.js", "system_ai_transport.js", "research_task.js", "system_ai_backend.js",
-  "web_knowledge.js"
+  "web_knowledge.js", "local_knowledge.js"
 );
 
 const browserTabTools = new BrowserTabTools(chrome);
@@ -380,6 +380,10 @@ chrome.runtime.onConnect.addListener(port => {
     }
     if (message.type === "knowledge-request") {
       void dispatchKnowledgeRequest(message, port, panel);
+      return;
+    }
+    if (message.type === "local-knowledge-request") {
+      void dispatchLocalKnowledgeRequest(message, port, panel);
       return;
     }
     if (message.type === "chat" && message.backend === "system-ai") {
